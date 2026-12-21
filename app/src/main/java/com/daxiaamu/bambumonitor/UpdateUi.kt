@@ -54,14 +54,14 @@ import kotlinx.coroutines.*
             }finally{ manual=false }
         }
     }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp)).background(SurfaceColor),
+    Row(Modifier.fillMaxWidth().clip(PanelCardShape).background(SurfaceColor),
         verticalAlignment=Alignment.CenterVertically){
         Row(Modifier.weight(1f).heightIn(min=50.dp)
             .clickable(enabled=!manual,role=Role.Button){if(offer!=null)open(offer) else checkNow()}
             .padding(start=14.dp,end=if(offer==null)14.dp else 2.dp),
             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
             if(manual)CircularProgressIndicator(Modifier.size(23.dp),strokeWidth=2.dp)
-            else Glyph(Icons.Rounded.SystemUpdateAlt,if(offer==null)Blue else Mint,23)
+            else Glyph(Icons.Rounded.SystemUpdateAlt,if(offer==null)Blue else Mint,20)
             Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Txt(when{
@@ -70,13 +70,13 @@ import kotlinx.coroutines.*
                     offer!=null -> "发现更新 v${offer.name}"
                     state.status.isNotEmpty() -> state.status
                     else -> "检查更新"
-                },18,if(offer==null)White else Mint,true,Modifier.weight(1f,fill=false).basicMarquee())
+                },15,if(offer==null)White else Mint,false,Modifier.weight(1f,fill=false).basicMarquee())
                 if(state.unread)UpdateDot("更新详情未读")
             }
-            if(offer==null)Txt("v${BuildConfig.VERSION_NAME}",16,Muted)
+            if(offer==null)Txt("v${BuildConfig.VERSION_NAME}",14,Muted)
         }
         if(offer!=null)IconButton(onClick=::checkNow,enabled=!manual,modifier=Modifier.size(48.dp)){
-            Glyph(Icons.Rounded.Refresh,Muted,23,"手动检查更新")
+            Glyph(Icons.Rounded.Refresh,Muted,20,"手动检查更新")
         }
     }
 }
@@ -100,7 +100,7 @@ internal fun renderNotes(notes:String)=buildAnnotatedString {
             else -> line
         }
         withStyle(SpanStyle(color=if(quote)Muted else White,fontWeight=if(head)FontWeight.Bold else null,
-            fontSize=if(head)20.sp else 17.sp)){
+            fontSize=if(head)17.sp else 15.sp)){
             var index=0
             for(m in inlineTokens.findAll(body)){
                 append(body.substring(index,m.range.first))
@@ -166,20 +166,20 @@ internal fun renderNotes(notes:String)=buildAnnotatedString {
     }
     androidx.activity.compose.BackHandler { onClose() }
     Column(Modifier.padding(horizontal=12.dp).padding(bottom=10.dp).fillMaxSize()
-        .background(SurfaceColor,RoundedCornerShape(20.dp)).padding(16.dp)){
+        .background(SurfaceColor,PanelCardShape).padding(16.dp)){
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)){
-                Txt((if(forced)"需要更新" else "发现新版本")+"  v"+info.name,22,Mint,true,lines=2)
-                localPublication(info.date)?.let{Txt("发布时间  $it",16,Muted)}
+                Txt((if(forced)"需要更新" else "发现新版本")+"  v"+info.name,17,Mint,true,lines=2)
+                localPublication(info.date)?.let{Txt("发布时间  $it",14,Muted)}
                 Spacer(Modifier.height(10.dp))
-                SelectionContainer { Text(remember(info.notes){renderNotes(info.notes)},color=White,lineHeight=25.sp) }
-                if(outdated)Txt("更新信息已变化，请返回后重新查看",16,Amber,lines=3)
-                else if(error.isNotEmpty())Txt(error,16,Red,lines=3)
+                SelectionContainer { Text(remember(info.notes){renderNotes(info.notes)},color=White,lineHeight=22.sp) }
+                if(outdated)Txt("更新信息已变化，请返回后重新查看",14,Amber,lines=3)
+                else if(error.isNotEmpty())Txt(error,14,Red,lines=3)
             }
             LaunchedEffect(error,outdated){if(error.isNotEmpty() || outdated)scroll.scrollTo(scroll.maxValue)}
-            HorizontalDivider(Modifier.padding(vertical=6.dp),color=Line)
+            PanelDivider(Modifier.padding(vertical=6.dp))
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                TextButton(onClick=onClose){Txt(if(busy)"取消下载并返回" else "返回设置",17,White,true)}
+                TextButton(onClick=onClose){Txt(if(busy)"取消下载并返回" else "返回设置",15,White,true)}
                 Spacer(Modifier.weight(1f))
                 if(!outdated){
                     Button(onClick=::install,enabled=!busy,modifier=Modifier.width(142.dp).height(48.dp),

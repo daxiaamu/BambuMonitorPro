@@ -27,7 +27,6 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-private val card=RoundedCornerShape(13.dp)
 private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
 
 
@@ -64,6 +63,15 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
     }
 }
 
+@Composable private fun HeaderAction(label:String,icon:ImageVector,tint:Color,onClick:()->Unit){
+    Row(Modifier.fillMaxHeight().clickable(role=Role.Button,onClick=onClick)
+        .padding(vertical=6.dp).background(tint.copy(.11f),PanelButtonShape).padding(horizontal=13.dp),
+        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        Glyph(icon,tint,18)
+        Txt(label,14,tint)
+    }
+}
+
 @Composable internal fun StatusLine(tab:Int,printerName:String,r:Report,lamp:Reading,online:Boolean,demo:Boolean,hasUpdate:Boolean,unread:Boolean,sensor:String,go:(Int)->Unit,send:(String,String)->Unit,fans:()->Unit,addDevice:()->Unit,leading:@Composable ()->Unit,exit:()->Unit){
     val time by produceState(LocalTime.now().format(clockFormat)){
         while(true){delay(60000-System.currentTimeMillis()%60000);value=LocalTime.now().format(clockFormat)}
@@ -77,19 +85,14 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
                 leading()
-                Txt(title,if(tab==0)17 else 19,White,true)
+                Txt(title,17,White,true)
             }
             if(tab==2 && !demo){
-                Row(Modifier.clip(CircleShape).background(Mint.copy(.13f)).clickable(onClick=addDevice)
-                    .padding(horizontal=12.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,
-                    horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                    Glyph(Icons.Rounded.Add,Mint,23)
-                    Txt("添加",17,Mint,true)
-                }
+                HeaderAction("添加",Icons.Rounded.Add,Mint,addDevice)
             }
             if(wide || tab==0){
                 Box(Modifier.size(7.dp).background(if(online)Mint else Muted,CircleShape))
-                Txt(if(online)r.status else "未连接",if(tab==0)13 else 15,if(online)Mint else Muted,tab!=0)
+                Txt(if(online)r.status else "未连接",13,if(online)Mint else Muted)
             }
             Spacer(Modifier.weight(1f))
             if(tab==0 && hasUpdate){
@@ -102,36 +105,25 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
             }
             if(demo) Txt("退出演示",15,Amber,true,Modifier.clickable(onClick=exit).padding(9.dp))
             if(tab==5){
-                Row(Modifier.clip(CircleShape).background(Blue.copy(.13f)).clickable(onClick=fans)
-                    .padding(horizontal=12.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,
-                    horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                    Glyph(Icons.Rounded.Air,Blue,23)
-                    Txt("风扇",17,Blue,true)
-                }
+                HeaderAction("风扇",Icons.Rounded.Air,Blue,fans)
                 ChamberSwitch(lamp,online,send)
             }
             if(tab==0){
                 if(fileLabel){
-                    Row(Modifier.fillMaxHeight().clickable(role=Role.Button){go(FILE_BROWSER)}
-                        .padding(vertical=6.dp).background(Mint.copy(.11f),RoundedCornerShape(10.dp))
-                        .padding(horizontal=13.dp),
-                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                        Glyph(Icons.Rounded.Folder,Mint,18)
-                        Txt("文件",14,Mint)
-                    }
+                    HeaderAction("文件",Icons.Rounded.Folder,Mint){go(FILE_BROWSER)}
                 }else IconButton(onClick={go(FILE_BROWSER)}){Glyph(Icons.Rounded.Folder,Mint,27,"文件")}
             }
             if(!demo && tab!=3)PresenceIcon(sensor)
-            Txt(time,if(tab==0)17 else 19,White,tab!=0)
+            Txt(time,17,White)
         }
     }
 }
 
 // Each pane scrolls independently, including when the keyboard reduces the usable height.
 @Composable fun SplitPage(first:@Composable ()->Unit,second:@Composable ()->Unit){
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=12.dp)){
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=10.dp)){
         if(maxWidth>=565.dp){
-            Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 listOf(first,second).forEach { content->
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom=20.dp),
                         verticalArrangement=Arrangement.spacedBy(10.dp)){content()}
@@ -165,7 +157,7 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
                 Row(Modifier.fillMaxWidth().height(h),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     @Composable fun RowScope.shortcut(label:String,text:String,glyph:ImageVector,tint:Color,
                                                       dest:Int?=null){
-                        Column(Modifier.weight(1f).fillMaxHeight().clip(card).background(SurfaceColor)
+                        Column(Modifier.weight(1f).fillMaxHeight().clip(PanelCardShape).background(SurfaceColor)
                             .then(if(dest!=null)Modifier.clickable{go(dest)} else Modifier)
                             .padding(horizontal=if(dense)1.dp else 5.dp),
                             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterVertically)){
@@ -250,7 +242,7 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
     val finish=if(r.printing && r.state!="PAUSE" && left!=null)
         "预计完成  "+LocalTime.now().plusMinutes(left.toLong()).format(clockFormat)
     else r.status
-    BoxWithConstraints(mod.fillMaxWidth().clip(card).background(Brush.linearGradient(listOf(Color(0xFF303C4C),SurfaceColor)))){
+    BoxWithConstraints(mod.fillMaxWidth().clip(PanelCardShape).background(Brush.linearGradient(listOf(Color(0xFF303C4C),SurfaceColor)))){
         val tight=maxHeight<230.dp || maxWidth<335.dp
         val tall=maxHeight>=335.dp
         val pad=if(tight)11.dp else if(tall)24.dp else 15.dp
@@ -321,7 +313,7 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
     val hasJob=online && (r.name.isNotBlank() || r.gcodeFile.isNotBlank()) && !r.printing
     val repeatable=hasJob && r.manualBlock==null
     Sheet("打印任务",{detail=false},maxWidth=if(repeatable)700.dp else 520.dp,header={
-        if(repeatable)Txt(if(history)"重打  ›" else "详情  ›",17,Blue,true,
+        if(repeatable)Txt(if(history)"重打  ›" else "详情  ›",15,Blue,true,
             Modifier.clickable{history=!history}.padding(horizontal=12.dp,vertical=10.dp))
     }){
         if(repeatable && !history){
@@ -330,21 +322,21 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
             }
             return@Sheet
         }
-        Txt(name,22,White,true,lines=5)
-        if(hasJob && !repeatable)Txt("重打 · "+r.manualBlock,17,Amber,lines=2)
-        Txt("当前层  ${r.layer?:"–"} / ${r.layers?:"–"}",20)
-        Txt(if(r.printing)"剩余  $remaining    $finish" else finish,19,lines=2)
+        Txt(name,17,White,true,lines=5)
+        if(hasJob && !repeatable)Txt("重打 · "+r.manualBlock,15,Amber,lines=2)
+        Txt("当前层  ${r.layer?:"–"} / ${r.layers?:"–"}",16)
+        Txt(if(r.printing)"剩余  $remaining    $finish" else finish,15,lines=2)
         if(completed || r.printing){
-            r.timing.start?.let{ Txt("开始时间  "+printTime(it,true),19) }
-            r.timing.end?.let{ Txt("完成时间  "+printTime(it,true),19) }
+            r.timing.start?.let{ Txt("开始时间  "+printTime(it,true),15) }
+            r.timing.end?.let{ Txt("完成时间  "+printTime(it,true),15) }
             if(completed){
-                r.timing.duration()?.let{ Txt("打印耗时  $it（含暂停）",19,White,true) }
-                if(r.timing.end==null)Txt("没有收到这次打印的完成时间。下次请保持面板连接，直到打印结束。",18,Muted,lines=3)
-                else if(r.timing.start==null)Txt("缺少开始时间，无法计算本次耗时。",18,Muted,lines=2)
+                r.timing.duration()?.let{ Txt("打印耗时  $it（含暂停）",17,White,true) }
+                if(r.timing.end==null)Txt("没有收到这次打印的完成时间。下次请保持面板连接，直到打印结束。",15,Muted,lines=3)
+                else if(r.timing.start==null)Txt("缺少开始时间，无法计算本次耗时。",15,Muted,lines=2)
             }
         }
-        if(r.cancelledTask)Txt("任务取消  0x0300400C",19,Muted)
-        else if(r.hasPrintFault)Txt("错误码  0x${r.error.toString(16)}",19,Red)
+        if(r.cancelledTask)Txt("任务取消  0x0300400C",15,Muted)
+        else if(r.hasPrintFault)Txt("错误码  0x${r.error.toString(16)}",17,Red)
     }
 }
 
@@ -370,7 +362,7 @@ enum class MonitorPage(val description:String){
     val scene=model?.preview
     val expand={go(FULL_PRINTER)}
     val pill=BG.copy(.82f)
-    Box(mod.clip(if(full) RectangleShape else card).background(Color(0xFF10171C))
+    Box(mod.clip(if(full) RectangleShape else PanelCardShape).background(Color(0xFF10171C))
         .testTag(page.description)
         .then(if(full)Modifier else Modifier.clickable(onClick=expand)),contentAlignment=Alignment.Center){
         when(page){
@@ -396,8 +388,8 @@ enum class MonitorPage(val description:String){
                     val busy=text.endsWith("…")
                     if(busy)CircularProgressIndicator(Modifier.size(30.dp),color=Mint)
                     else Glyph(Icons.Rounded.ViewInAr,Muted,34)
-                    Txt(text,17,Muted,true)
-                    if(!busy && model!=null)TextButton(onClick=model.retry){Txt("重新读取",17,Mint,true)}
+                    Txt(text,15,Muted)
+                    if(!busy && model!=null)TextButton(onClick=model.retry){Txt("重新读取",15,Mint)}
                 }
             }
         }
@@ -474,7 +466,7 @@ internal class DemoDevices {
                                        narrow:Boolean=false,toggle:(Boolean)->Unit){
     if(d.isMeter){
         val climate=state.climate
-        Column(mod.clip(card).background(SurfaceColor)
+        Column(mod.clip(PanelCardShape).background(SurfaceColor)
             .clickable(onClick=open).padding(horizontal=if(narrow)5.dp else 10.dp),verticalArrangement=Arrangement.Center){
             Txt(d.name,if(height>95.dp)16 else 12,Muted,false,Modifier.basicMarquee())
             val size=if(height>95.dp)19 else 15
@@ -490,7 +482,7 @@ internal class DemoDevices {
     }
     val on=state.displayed
     val tint=if(on!=true || state.unconfirmed)Muted else if(d.rule==Rule.PERSON)Amber else Mint
-    Column(mod.clip(card)
+    Column(mod.clip(PanelCardShape)
         .background(if(on==true)tint.copy(.15f) else SurfaceColor)
         .clickable(enabled=!state.busy){
             when {
@@ -513,7 +505,7 @@ internal class DemoDevices {
     var current by remember(r.tray,units){mutableIntStateOf(r.activeAms.takeIf{it in units}?:units.first())}
     val numbers=r.unitSlots(current)
     val extended=numbers.any{it !in 0..15} || r.rack!=null
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=12.dp).padding(bottom=12.dp)){
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=10.dp).padding(bottom=10.dp)){
         val tall=maxHeight>450.dp
         val gap=if(numbers.size>7)4.dp else if(numbers.size>4)6.dp else 10.dp
         val selectorWidth=maxWidth*.42f
@@ -539,22 +531,22 @@ internal class DemoDevices {
                     val active=n==r.tray
                     val tint=data.tint()
                     val missing=!r.present(n)
-                    Column(Modifier.width(width).fillMaxHeight().clip(card)
+                    Column(Modifier.width(width).fillMaxHeight().clip(PanelCardShape)
                         .background(if(active)Color(0xFF2F4033) else SurfaceColor)
-                        .border(2.dp,if(active)Mint else Color.Transparent,card)
+                        .border(1.dp,if(active)Mint else Color.Transparent,PanelCardShape)
                         .clickable(enabled=n.hasTrayAddress() && (!missing || active)){choose(if(active)255 else n)}
                         .padding(if(compact)5.dp else 10.dp),
                         verticalArrangement=Arrangement.spacedBy(5.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                            Txt(slotName(n),if(compact)18 else if(tall)26 else 19,if(active)Mint else White,true)
+                            Txt(slotName(n),if(compact)15 else if(tall)20 else 16,if(active)Mint else White,active)
                             Spacer(Modifier.weight(1f))
                             if(active && compact)Glyph(Icons.Rounded.CheckCircle,Mint,20,"使用中")
-                            else if(active)Txt("使用中",if(tall)22 else 16,Mint,true)
+                            else if(active)Txt("使用中",if(tall)17 else 13,Mint)
                         }
                         val spool=data?.takeIf{r.hasReel(n)}
                         SpoolGauge(spool,tint,tall && !compact,Modifier.weight(1f).fillMaxWidth(),compact)
                         val material=spool?.type?.ifBlank{"未设置材质"} ?: if(extended && data!=null)"空槽" else "未识别"
-                        Txt(material,if(compact)17 else if(tall)27 else 20,if(spool==null)Muted else White,true,Modifier.basicMarquee(iterations=Int.MAX_VALUE))
+                        Txt(material,if(compact)14 else if(tall)21 else 16,if(spool==null)Muted else White,false,Modifier.basicMarquee(iterations=Int.MAX_VALUE))
                         StockButton(spool,tall && !compact,online,compact){if(spool!=null)edit(spool)}
                     }
                 }
@@ -566,18 +558,18 @@ internal class DemoDevices {
                     r.tray in numbers -> "${slotName(requireNotNull(r.tray))} 使用中 · ${r.current.orEmpty()}"
                     else -> "已装载 ${numbers.count{r.hasReel(it)}} / ${numbers.size}"
                 } else block ?: when(r.tray){254->"外置料架";255,null->"点选料槽进料";else->"点选料槽进料 · 点当前槽退料"}},
-                    if(tall)26 else 20,if(r.current!=null)Mint else Muted,true,
+                    if(tall)19 else 15,if(r.current!=null)Mint else Muted,false,
                     Modifier.weight(1f).basicMarquee(iterations=Int.MAX_VALUE))
                 if(online)r.amsTemps[current]?.let{temp->
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                        Glyph(Icons.Rounded.Thermostat,Amber,if(tall)28 else 22)
-                        Txt("温度 ${temp.roundToInt()}°",if(tall)26 else 20,White,true)
+                        Glyph(Icons.Rounded.Thermostat,Amber,if(tall)22 else 18)
+                        Txt("温度 ${temp.roundToInt()}°",if(tall)19 else 15,White)
                     }
                 }
                 if(online)r.amsHumidity[current]?.label?.let{label->
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                        Glyph(Icons.Rounded.WaterDrop,Blue,if(tall)28 else 22)
-                        Txt(label,if(tall)26 else 20,White,true)
+                        Glyph(Icons.Rounded.WaterDrop,Blue,if(tall)22 else 18)
+                        Txt(label,if(tall)19 else 15,White)
                     }
                 }
                 if(units.size>1)Row(Modifier.widthIn(max=selectorWidth).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -604,9 +596,9 @@ internal class DemoDevices {
                         val active=r.tray==n
                         val data=r.slots.find{it.number==n}
                         val spool=data?.takeIf{r.hasReel(n)}
-                        Column(Modifier.width(width).fillMaxHeight().clip(card)
+                        Column(Modifier.width(width).fillMaxHeight().clip(PanelCardShape)
                             .background(if(active)Color(0xFF2F4033) else SurfaceColor)
-                            .border(2.dp,if(active)Mint else Color.Transparent,card)
+                            .border(1.dp,if(active)Mint else Color.Transparent,PanelCardShape)
                             .padding(if(tall)9.dp else 5.dp),
                             verticalArrangement=Arrangement.spacedBy(if(tall)6.dp else 3.dp)){
                             Row(Modifier.fillMaxWidth().weight(1f)
@@ -615,11 +607,11 @@ internal class DemoDevices {
                                 SpoolGauge(spool,spool.tint(),false,Modifier.weight(1.14f).fillMaxHeight(),!tall)
                                 Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){
                                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
-                                        Txt(slotName(n),if(tall)24 else 18,if(active)Mint else if(spool!=null)White else Muted,true)
+                                        Txt(slotName(n),if(tall)19 else 15,if(active)Mint else if(spool!=null)White else Muted,active)
                                         if(active)Glyph(Icons.Rounded.CheckCircle,Mint,if(tall)20 else 15,"使用中")
                                     }
                                     val material=if(data==null)"—" else if(spool==null)"空槽" else spool.type.ifBlank{"未设置"}
-                                    Txt(material,if(tall)20 else if(compact)15 else 17,if(spool==null)Muted else White,true,
+                                    Txt(material,if(tall)17 else if(compact)13 else 14,if(spool==null)Muted else White,false,
                                         Modifier.basicMarquee(iterations=Int.MAX_VALUE))
                                 }
                             }

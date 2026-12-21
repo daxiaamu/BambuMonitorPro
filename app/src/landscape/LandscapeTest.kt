@@ -221,7 +221,10 @@ private fun render(w:Int,h:Int,prefix:String) {
         check(hasText("添加设备") && hasText("添加") && !hasText("扫码连接米家"))
         val devices=listOf(
             Device(name="工作灯",route=Route.HA,rule=Rule.PERSON),
-            Device(name="排风扇",route=Route.MI,rule=Rule.AMS,materials="ABS,ASA,PC,PA,PA-CF,PETG-CF,ABS-GF",delayMin=15),
+            // The compact phone uses a single full-width column. Ensure the scroll
+            // test still overflows that wider card at the smaller body text size.
+            Device(name="排风扇",route=Route.MI,rule=Rule.AMS,delayMin=15,
+                materials="ABS,ASA,PC,PA,PA-CF,PETG-CF,ABS-GF"+if(prefix=="compact-")",ASA-CF,PA6-CF,PAHT-CF,PPA-CF" else ""),
             Device(name="照明灯带",route=Route.LAN),
             Device(name="辅助排风",route=Route.MI)
         )

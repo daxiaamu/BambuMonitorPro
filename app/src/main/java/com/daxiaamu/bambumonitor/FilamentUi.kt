@@ -68,7 +68,7 @@ import kotlin.math.roundToInt
                 repeat(24){drawArc(hue,it*15f-90,8f,false,start,d,style=Stroke(ring))}
             }
         }
-        Txt(percent?.let{"$it%"}?:"—",if(compact)15 else if(tall)26 else 18,if(percent!=null && percent<=10)Amber else White,true)
+        Txt(percent?.let{"$it%"}?:"—",if(compact)14 else if(tall)22 else 17,if(percent!=null && percent<=10)Amber else White,true)
     }
 }
 
@@ -80,11 +80,11 @@ import kotlin.math.roundToInt
         g==null -> "设置克数"
         else -> (if(estimate)"≈" else "")+"${g.roundToInt()} g"
     }
-    Box(Modifier.fillMaxWidth().height(if(tall)54.dp else if(short)38.dp else 44.dp).clip(RoundedCornerShape(12.dp))
+    Box(Modifier.fillMaxWidth().height(if(tall)54.dp else if(short)38.dp else 44.dp).clip(PanelButtonShape)
         .background(BG.copy(.67f)).clickable(enabled=s!=null && online,role=Role.Button,onClick=open)
         .semantics{if(s!=null)contentDescription="编辑${slotName(s.number)}余量"},
         contentAlignment=Alignment.Center){
-        Txt(label,if(compact)15 else if(tall)23 else 18,if(s==null)Muted else if(s.local!=null)Mint else Blue,true)
+        Txt(label,if(compact)14 else if(tall)19 else 16,if(s==null)Muted else if(s.local!=null)Mint else Blue)
     }
 }
 
@@ -122,11 +122,11 @@ import kotlin.math.roundToInt
             Field("当前剩余 (g)",left,numeric=true,mod=Modifier.weight(1f)){if(!sending)left=it.filter{c->c in '0'..'9'}.take(5)}
         }
         when{
-            !same -> Txt("料卷已变化，请重新选择",16,Amber)
-            notice.isNotEmpty() -> Txt(notice,16,Amber,lines=2)
-            !valid -> Txt("满卷为 1–10000 克，剩余可填 0 到满卷克数",16,Amber,lines=2)
-            sync && block!=null -> Txt("设备空闲后可写入，当前可保存到本机",16,Muted)
-            sync && !canSend -> Txt(if(grams==0)"余量为 0 时仅可保存到本机" else "RFID 写入需保持原满卷净重，余量最多 1000 克",16,Muted,lines=2)
+            !same -> Txt("料卷已变化，请重新选择",14,Amber)
+            notice.isNotEmpty() -> Txt(notice,14,Amber,lines=2)
+            !valid -> Txt("满卷为 1–10000 克，剩余可填 0 到满卷克数",14,Amber,lines=2)
+            sync && block!=null -> Txt("设备空闲后可写入，当前可保存到本机",14,Muted)
+            sync && !canSend -> Txt(if(grams==0)"余量为 0 时仅可保存到本机" else "RFID 写入需保持原满卷净重，余量最多 1000 克",14,Muted,lines=2)
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
             if(spool.local!=null)Action(if(spool.deviceGrams!=null || spool.remain>=0)"跟随设备" else "清除记录",

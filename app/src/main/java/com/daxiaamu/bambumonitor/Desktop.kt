@@ -74,8 +74,8 @@ private fun Context.ownsHome():Boolean {
     val details=Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$pkg"))
     Tile(Modifier.fillMaxWidth(),compact=true){
         Row(verticalAlignment=Alignment.CenterVertically){
-            Txt("常驻监控",19,White,true,Modifier.weight(1f))
-            Txt(if(home)"工作台桌面" else "系统桌面",16,if(home)Mint else Muted,true)
+            Txt("常驻监控",17,White,true,Modifier.weight(1f))
+            Txt(if(home)"工作台桌面" else "系统桌面",14,if(home)Mint else Muted)
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             Action(if(home)"更换桌面" else "设为桌面",Icons.Rounded.Home,Modifier.weight(1f),click=::chooseHome)
@@ -96,10 +96,10 @@ private fun Context.ownsHome():Boolean {
                     }
                     else -> launch(system,details)
                 }
-            }){Txt("开启打印状态通知",17,Blue)}
+            }){Txt("开启打印状态通知",15,Blue)}
         }
         if(!allowed)TextButton(onClick={launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),details)}){
-            Txt("允许工作台不受电池优化限制",17,Blue)
+            Txt("允许工作台不受电池优化限制",15,Blue)
         }
     }
 }

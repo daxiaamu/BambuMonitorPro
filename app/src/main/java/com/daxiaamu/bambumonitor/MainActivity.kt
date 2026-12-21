@@ -213,17 +213,17 @@ private val printSpeeds=listOf("静音" to "50%","标准" to "100%","运动" to 
                         row.forEach { i ->
                             val (label,percent)=printSpeeds[i]
                             val selected=current==i+1
-                            Row(Modifier.weight(1f).heightIn(min=56.dp).clip(RoundedCornerShape(14.dp))
+                            Row(Modifier.weight(1f).heightIn(min=56.dp).clip(PanelButtonShape)
                                 .background(if(selected)Mint else Line)
                                 .selectable(selected,role=Role.RadioButton){
                                     if(selected)close() else choose(i+1)
                                 }.padding(horizontal=14.dp,vertical=10.dp),
                                 verticalAlignment=Alignment.CenterVertically,
                                 horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                                Txt(label,19,if(selected)BG else White,true)
+                                Txt(label,16,if(selected)BG else White,selected)
                                 if(selected)Glyph(Icons.Rounded.Check,BG,21)
                                 Spacer(Modifier.weight(1f))
-                                Txt(percent,20,if(selected)BG else Muted,true)
+                                Txt(percent,16,if(selected)BG else Muted,selected)
                             }
                         }
                     }
@@ -268,10 +268,10 @@ private val printSpeeds=listOf("静音" to "50%","标准" to "100%","运动" to 
             }
         }
     }
-    if(stop) AlertDialog(onDismissRequest={stop=false},title={Txt("停止打印？",23,White,true)},
-        text={Txt("当前任务将终止，无法从暂停位置继续。",18,Muted,lines=3)},
-        confirmButton={TextButton(onClick={stop=false;send("stop","")}){Txt("确认停止",19,Red)}},
-        dismissButton={TextButton(onClick={stop=false}){Txt("取消",18)}})
+    if(stop) AlertDialog(onDismissRequest={stop=false},title={Txt("停止打印？",18,White,true)},
+        text={Txt("当前任务将终止，无法从暂停位置继续。",15,Muted,lines=3)},
+        confirmButton={TextButton(onClick={stop=false;send("stop","")}){Txt("确认停止",17,Red)}},
+        dismissButton={TextButton(onClick={stop=false}){Txt("取消",15)}})
     if(speed && r.state=="RUNNING")SpeedSheet(r.speed,{speed=false}){level->
         if(speed){
             speed=false

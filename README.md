@@ -8,14 +8,14 @@ BambuMonitorPro 是用于拓竹打印机的 Android 横屏控制面板。通过�
 
 支持 Android 8.0 及以上版本，适用于横放的手机和平板。基础功能无需 Root、Xposed 或 Home Assistant。本项目由社区开发，与拓竹、小米无官方关联。
 
-[下载 APK](https://github.com/daxiaamu/BambuMonitorPro/releases/latest) · [抖音演示](https://www.douyin.com/video/7720439311929974500) · [更新日志](docs/v1.4.62/README.md) · [界面截图](#界面截图) · [所有版本](https://github.com/daxiaamu/BambuMonitorPro/releases) · [自行构建](#构建与测试)
+[下载 APK](https://github.com/daxiaamu/BambuMonitorPro/releases/latest) · [抖音演示](https://www.douyin.com/video/7720439311929974500) · [更新日志](docs/v1.4.63/README.md) · [界面截图](#界面截图) · [所有版本](https://github.com/daxiaamu/BambuMonitorPro/releases) · [自行构建](#构建与测试)
 
 <p align="center">
   <a href="https://www.douyin.com/video/7720439311929974500"><img src="preview/landscape/douyin-cover.jpg" width="20%" alt="拓竹工作台抖音演示"></a>
   <a href="docs/v1.4.24/01-home.gif"><img src="docs/v1.4.24/01-home.gif" width="76%" alt="点击首页右箭头，依次从 P1S 外观切换到 3D 打印进度、机内实况，再回到设备外观"></a>
 </p>
 
-[首页截图](docs/v1.4.61/home.png) · [操作视频](https://www.douyin.com/user/self?modal_id=7720439311929974500)
+[首页截图](docs/v1.4.63/home.png) · [操作视频](https://www.douyin.com/user/self?modal_id=7720439311929974500)
 
 首页右侧可切换设备外观、3D 模型和机内实况。动图中的绿色圆圈标记点击位置。任务数据来自演示模式，机内画面拍摄于 P1S 打印结束后。
 
@@ -23,9 +23,9 @@ BambuMonitorPro 是用于拓竹打印机的 Android 横屏控制面板。通过�
 
 以下截图使用横屏测试数据。
 
-![v1.4.61 横屏首页](docs/v1.4.61/home.png)
+![v1.4.63 横屏首页](docs/v1.4.63/home.png)
 
-首页右下角按「智能」页的顺序显示设备。常见手机横屏下可完整显示三张卡片，右侧露出下一张时可向左滑动。[查看拖动排序示例](docs/v1.4.62/README.md#智能设备排序)
+首页右下角按「智能」页的顺序显示设备。常见手机横屏下可完整显示三张卡片，右侧露出下一张时可向左滑动。[查看拖动排序示例](docs/v1.4.63/README.md#智能设备排序)
 
 | 米家温湿度计 | 一键重打 |
 | --- | --- |
@@ -35,11 +35,11 @@ BambuMonitorPro 是用于拓竹打印机的 Android 横屏控制面板。通过�
 
 | 打印完成 · 完成时间与耗时 | 设备控制 · 移轴、温控与进退料 |
 | --- | --- |
-| ![打印完成时间、耗时和总层数](preview/landscape/8t-finished-home.png) | ![XYZ 点动、回零、喷嘴和热床温控、挤出及进退料](preview/landscape/8t-idle-machine.png) |
+| ![打印完成时间、耗时和总层数](docs/v1.4.63/finished.png) | ![XYZ 点动、回零、喷嘴和热床温控、挤出及进退料](docs/v1.4.63/controls.png) |
 | **AMS 耗材 · 料槽、余量与温湿度** | **智能设备 · 工作灯与排风扇联动** |
-| ![四个料槽的材质、颜色、余量及料箱温湿度](preview/landscape/8t-ams.png) | ![工作灯随人体检测开关，排风扇按耗材类型联动](preview/landscape/8t-smart.png) |
+| ![四个料槽的材质、颜色、余量及料箱温湿度](docs/v1.4.63/ams.png) | ![工作灯随人体检测开关，排风扇按耗材类型联动](docs/v1.4.63/smart.png) |
 | **机内文件 · 浏览存储卡** | **打印准备 · 选盘与料槽映射** |
-| ![浏览缓存目录和已切片的文件](preview/landscape/8t-files.png) | ![选择打印盘、AMS 料槽与自动调平](preview/landscape/8t-plate.png) |
+| ![浏览缓存目录和已切片的文件](docs/v1.4.63/files.png) | ![选择打印盘、AMS 料槽与自动调平](docs/v1.4.63/plate.png) |
 
 <details>
 <summary>腔灯状态与设备外观</summary>

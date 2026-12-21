@@ -20,7 +20,6 @@ import java.io.IOException
 import java.util.Locale
 
 private val stampFormat=java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-private val rounded=RoundedCornerShape(15.dp)
 private fun CardItem.displaySize()=when{
     folder->"文件夹"
     size<=0 ->"大小未知"
@@ -157,56 +156,57 @@ internal fun Throwable.cardError()=when(this){
     header {
         PanelBack(if(item==null && dir=="/")"返回首页" else "返回目录",enabled=!sending){up()}
     }
-    Column(Modifier.fillMaxSize().padding(horizontal=11.dp).padding(bottom=9.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+    Column(Modifier.fillMaxSize().padding(horizontal=10.dp).padding(bottom=10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
         Row(Modifier.fillMaxWidth().height(46.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-            Txt(item?.name ?: if(dir=="/")"存储卡" else "存储卡$dir",20,White,true,Modifier.weight(1f))
+            Txt(item?.name ?: if(dir=="/")"存储卡" else "存储卡$dir",17,White,true,Modifier.weight(1f))
             if(browsing){
                 if(loading)CircularProgressIndicator(Modifier.size(18.dp),color=Mint,strokeWidth=2.dp)
-                Txt("${shown?.fileCount?:0} 个文件",16,Muted)
+                Txt("${shown?.fileCount?:0} 个文件",14,Muted)
                 if(snapshot?.complete==true)TextButton(onClick={recent=!recent}){
-                    Glyph(Icons.Rounded.Sort,Blue,21)
-                    Txt(if(recent)"最新" else "名称",17,Blue,true)
+                    Glyph(Icons.Rounded.Sort,Blue,18)
+                    Txt(if(recent)"最新" else "名称",14,Blue)
                 }
                 TextButton(onClick={searching=true}){
-                    Glyph(Icons.Rounded.Search,Mint,21)
-                    Txt("搜索",17,Mint,true)
+                    Glyph(Icons.Rounded.Search,Mint,18)
+                    Txt("搜索",14,Mint)
                 }
             }
-            if(!sending && !loading)TextButton(onClick={refresh++}){Glyph(Icons.Rounded.Refresh,Blue,22);Txt("刷新",17,Blue,true)}
+            if(!sending && !loading)TextButton(onClick={refresh++}){Glyph(Icons.Rounded.Refresh,Blue,18);Txt("刷新",14,Blue)}
         }
         if(!browsing && (loading || message.isNotBlank() || item==null)){
-            Column(Modifier.weight(1f).fillMaxWidth().clip(rounded).background(SurfaceColor).padding(16.dp),
+            Column(Modifier.weight(1f).fillMaxWidth().clip(PanelCardShape).background(SurfaceColor).padding(16.dp),
                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp,Alignment.CenterVertically)){
                 if(loading)LinearProgressIndicator(Modifier.width(230.dp))
                 else Glyph(Icons.Rounded.FolderOpen,Muted,36)
                 Txt(message.ifBlank{if(loading)if(item==null)"正在读取目录…" else "正在读取切片…" else "此目录中没有可打印文件"},
                     19,if(loading)White else Muted,true,lines=3)
-                if(!loading && item!=null)TextButton(onClick={up()}){Txt("返回文件列表",18,Mint)}
+                if(!loading && item!=null)TextButton(onClick={up()}){Txt("返回文件列表",15,Mint)}
             }
         }else if(item==null){
-            if(message.isNotBlank())Txt("$message · 列表可能不完整，请刷新",16,Amber,lines=2)
+            if(message.isNotBlank())Txt("$message · 列表可能不完整，请刷新",14,Amber,lines=2)
             if(query.isNotBlank()){
-                Row(Modifier.fillMaxWidth().clip(rounded).background(SurfaceColor).clickable{query=""}.padding(10.dp),
+                Row(Modifier.fillMaxWidth().clip(PanelCardShape).background(SurfaceColor).clickable{query=""}.padding(10.dp),
                     verticalAlignment=Alignment.CenterVertically){
-                    Txt(if(rows.isEmpty() && !loading && shown!=null)"没有匹配文件 · $query" else "正在筛选 · $query",17,Mint,true,Modifier.weight(1f))
-                    Txt("清除",17,Blue,true)
+                    Txt(if(rows.isEmpty() && !loading && shown!=null)"没有匹配文件 · $query" else "正在筛选 · $query",15,Mint,true,Modifier.weight(1f))
+                    Txt("清除",14,Blue)
                 }
             }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f),state=scroll,verticalArrangement=Arrangement.spacedBy(6.dp)){
-                items(rows,key={it.path}){f->
-                    Row(Modifier.fillMaxWidth().clip(rounded).background(SurfaceColor)
-                        .clickable{if(f.folder)dir=f.path else selected=f}.padding(horizontal=15.dp,vertical=12.dp),
+            LazyColumn(Modifier.fillMaxWidth().weight(1f,fill=false).clip(PanelCardShape).background(SurfaceColor),state=scroll){
+                itemsIndexed(rows,key={_,f->f.path}){index,f->
+                    if(index>0)PanelDivider(Modifier.padding(start=46.dp,end=12.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min=52.dp)
+                        .clickable{if(f.folder)dir=f.path else selected=f}.padding(horizontal=12.dp,vertical=9.dp),
                         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                         Glyph(if(f.folder)Icons.Rounded.Folder else Icons.Rounded.ViewInAr,
-                            if(f.folder)Amber else Mint,28)
+                            if(f.folder)Amber else Mint,22)
                         Column(Modifier.weight(1f)){
-                            Txt(if(f.path=="/cache")"缓存 / cache" else f.name,19,White,true,lines=2)
+                            Txt(if(f.path=="/cache")"缓存 / cache" else f.name,16,White,false,lines=2)
                             if(f.stamp.isNotBlank())Txt(remember(f,today){
                                 f.fileDate(today)?.format(stampFormat)?.let{if(':' in f.stamp || f.stamp.length>=14)it else it.take(10)}?:f.stamp
-                            },15,Muted)
+                            },13,Muted)
                         }
-                        Txt(f.displaySize(),17,Muted,true)
-                        Glyph(Icons.Rounded.ChevronRight,Muted,25)
+                        Txt(f.displaySize(),14,Muted)
+                        Glyph(Icons.Rounded.ChevronRight,Muted,20)
                     }
                 }
             }
@@ -231,7 +231,7 @@ internal fun Throwable.cardError()=when(this){
         val warning=reason?:plan.blocked(r)
         Sheet(if(demo)"演示打印" else "确认在 ${r.modelTitle} 上打印？",{if(!sending)confirm=null}){
             PrintSummary(plan,r)
-            Txt(warning?:"请确认切片匹配 ${r.modelTitle}、喷嘴、打印板和耗材。移除旧成品并清空运动范围，启动后会加热并移动。",17,Amber,lines=4)
+            Txt(warning?:"请确认切片匹配 ${r.modelTitle}、喷嘴、打印板和耗材。移除旧成品并清空运动范围，启动后会加热并移动。",15,Amber,lines=4)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Action("取消",Icons.Rounded.Close,Modifier.weight(1f),White,enabled=!sending){confirm=null}
                 Action(if(sending)"正在核对…" else "确认开打",Icons.Rounded.Print,Modifier.weight(1f),enabled=!sending && warning==null,filled=true){
@@ -260,11 +260,11 @@ internal fun Throwable.cardError()=when(this){
         (plate.materials.size>1 || r.slots.isNotEmpty()),emptyMap()))}
     val warning=reason ?: plan.blocked(r)
     Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-        Column(Modifier.weight(.85f).fillMaxHeight().clip(rounded).background(SurfaceColor).padding(10.dp),
+        Column(Modifier.weight(.85f).fillMaxHeight().clip(PanelCardShape).background(SurfaceColor).padding(10.dp),
             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)){
             if(plates.size>1)Row(Modifier.fillMaxWidth().height(42.dp),verticalAlignment=Alignment.CenterVertically){
                 IconButton(onClick={page--},enabled=page>0){Glyph(Icons.Rounded.ChevronLeft,if(page>0)Mint else Muted,28,"上一盘")}
-                Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Txt("第 ${plate.number} 盘",19,White,true)}
+                Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Txt("第 ${plate.number} 盘",17,White,true)}
                 IconButton(onClick={page++},enabled=page<plates.lastIndex){Glyph(Icons.Rounded.ChevronRight,if(page<plates.lastIndex)Mint else Muted,28,"下一盘")}
             }
             val example=when{
@@ -274,26 +274,26 @@ internal fun Throwable.cardError()=when(this){
                 else -> plate.number
             }
             FileModel(file,plate,example,Modifier.weight(1f).fillMaxWidth(),publish)
-            Txt(if(item.raw)"G-code" else plate.model.ifBlank{"请核对切片机型"},17,White,true)
+            Txt(if(item.raw)"G-code" else plate.model.ifBlank{"请核对切片机型"},15,White,true)
             Txt(listOfNotNull(item.displaySize(),if(plate.seconds>0)"约 ${(plate.seconds+59)/60} 分" else null,
-                if(plate.nozzle.isNotBlank())plate.nozzle+" mm" else null).joinToString(" · "),16,Muted)
+                if(plate.nozzle.isNotBlank())plate.nozzle+" mm" else null).joinToString(" · "),14,Muted)
         }
         Column(Modifier.weight(1.15f).fillMaxHeight(),verticalArrangement=Arrangement.spacedBy(6.dp)){
-            Column(Modifier.weight(1f).fillMaxWidth().clip(rounded).background(SurfaceColor)
+            Column(Modifier.weight(1f).fillMaxWidth().clip(PanelCardShape).background(SurfaceColor)
                 .verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=4.dp)){
                 PrintOptions(plan,r){plan=it}
             }
-            if(warning!=null)Txt(warning,16,Amber,true,lines=2)
+            if(warning!=null)Txt(warning,14,Amber,true,lines=2)
             Action("开始打印",Icons.Rounded.Print,Modifier.fillMaxWidth(),filled=true,enabled=warning==null && !sending){confirm(plan)}
         }
     }
 }
 
 @Composable internal fun PrintSummary(plan:PrintPlan,r:Report){
-    Txt(plan.item.path,18,White,true,lines=4)
+    Txt(plan.item.path,15,White,true,lines=4)
     Txt(if(plan.item.raw)"原始 G-code · 按文件中的指令运行" else
         "第 ${plan.plate.number} 盘 · "+(if(plan.ams)plan.plate.materials.joinToString("  "){"${it.index} → ${plan.mapping[it.index]?.let{s->slotName(s.number)}?:"待选择"}"} else "外置料架")+
-        (if(plan.level)" · 自动调平" else " · 不调平")+(if(plan.timelapse)" · 延时摄影" else ""),17,Mint,true,lines=12)
+        (if(plan.level)" · 自动调平" else " · 不调平")+(if(plan.timelapse)" · 延时摄影" else ""),15,Mint,true,lines=12)
     if(plan.ams){
         val amounts=plan.plate.materials.mapNotNull{m->m.grams?.let{g->plan.mapping[m.index]?.number?.let{it to g}}}
             .groupBy({it.first},{it.second}).mapValues{it.value.sum()}
@@ -309,7 +309,7 @@ internal fun Throwable.cardError()=when(this){
 @Composable internal fun PrintOptions(plan:PrintPlan,r:Report,change:(PrintPlan)->Unit){
     val (item,plate,ams,mapping,level,lapse)=plan
     var picking by remember(plate){mutableStateOf<Material?>(null)}
-    if(item.raw)Txt("原始 G-code 使用文件中的温度、运动和进料指令。请确认文件可信且为本机切片。",17,Amber,lines=6)
+    if(item.raw)Txt("原始 G-code 使用文件中的温度、运动和进料指令。请确认文件可信且为本机切片。",15,Amber,lines=6)
     else{
         if(plate.materials.isNotEmpty())SwitchRow("使用 ${r.amsTitle}",ams){change(plan.copy(ams=it))}
         if(ams)plate.materials.forEach{material->
@@ -318,8 +318,8 @@ internal fun Throwable.cardError()=when(this){
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 val color=runCatching{Color(android.graphics.Color.parseColor("#"+material.color))}.getOrDefault(Muted)
                 Glyph(Icons.Rounded.Album,color,23)
-                Txt("${material.index}  ${material.type}",17,White,true,Modifier.weight(1f))
-                Txt(if(slot==null)"选择料槽  ›" else slotName(slot.number)+"  ›",17,Mint,true)
+                Txt("${material.index}  ${material.type}",15,White,true,Modifier.weight(1f))
+                Txt(if(slot==null)"选择料槽  ›" else slotName(slot.number)+"  ›",14,Mint)
             }
         }else Hint(if(plate.materials.isEmpty())"未读到耗材配置，只可用外置料架" else "将使用外置料架")
         SwitchRow("自动调平",level){change(plan.copy(level=it))}
@@ -331,12 +331,12 @@ internal fun Throwable.cardError()=when(this){
             if(available.isEmpty())Hint("没有识别到可用料槽")
             available.forEach { s->
                 val same=m.type.isBlank() || s.type.equals(m.type,true)
-                Row(Modifier.fillMaxWidth().clip(rounded).background(Line)
+                Row(Modifier.fillMaxWidth().clip(PanelCardShape).background(Line)
                     .clickable(enabled=same){change(plan.copy(mapping=mapping+(m.index to s)));picking=null}.padding(12.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                     val color=runCatching{Color(android.graphics.Color.parseColor("#"+s.color))}.getOrDefault(Muted)
                     Glyph(Icons.Rounded.Album,color,28)
-                    Txt("${slotName(s.number)}   ${s.type}",19,White,true,Modifier.weight(1f))
+                    Txt("${slotName(s.number)}   ${s.type}",17,White,true,Modifier.weight(1f))
                     Txt(if(same)"选用  ›" else "材料不符",17,if(same)Mint else Muted,true)
                 }
             }

@@ -29,6 +29,13 @@ val Red=Color(0xFFFF8989)
 val PanelColors=darkColorScheme(primary=Mint,onPrimary=BG,surface=SurfaceColor,background=BG,onSurface=White,
     surfaceContainerHigh=SurfaceColor,secondaryContainer=Color(0xFF3F5227),onSecondaryContainer=Mint,outline=Line,onBackground=White)
 
+internal val PanelCardShape=RoundedCornerShape(13.dp)
+internal val PanelButtonShape=RoundedCornerShape(10.dp)
+
+@Composable internal fun PanelDivider(modifier:Modifier=Modifier){
+    HorizontalDivider(modifier,thickness=panelHairline(),color=Muted.copy(.4f))
+}
+
 @Composable fun Txt(text:String,size:Int=14,color:Color=White,bold:Boolean=false,modifier:Modifier=Modifier,lines:Int=1){
     Text(text,modifier,color,fontSize=size.sp,lineHeight=(size*1.35).sp,
         fontWeight=if(bold) FontWeight.Bold else FontWeight.Normal,maxLines=lines,overflow=TextOverflow.Ellipsis)
@@ -54,8 +61,8 @@ val PanelColors=darkColorScheme(primary=Mint,onPrimary=BG,surface=SurfaceColor,b
 }
 
 @Composable fun Tile(modifier:Modifier=Modifier,compact:Boolean=false,content:@Composable ColumnScope.()->Unit){
-    Column(modifier.clip(RoundedCornerShape(19.dp)).background(SurfaceColor).padding(if(compact) 12.dp else 16.dp),
-        verticalArrangement=Arrangement.spacedBy(if(compact) 5.dp else 10.dp),content=content)
+    Column(modifier.clip(PanelCardShape).background(SurfaceColor).padding(if(compact) 10.dp else 12.dp),
+        verticalArrangement=Arrangement.spacedBy(if(compact) 5.dp else 8.dp),content=content)
 }
 @Composable fun Pill(text:String,color:Color=Mint){
     Row(Modifier.background(color.copy(alpha=.11f),CircleShape).padding(horizontal=10.dp,vertical=5.dp),
@@ -66,10 +73,10 @@ val PanelColors=darkColorScheme(primary=Mint,onPrimary=BG,surface=SurfaceColor,b
 @Composable fun Action(text:String,icon:ImageVector,modifier:Modifier=Modifier,color:Color=Mint,
                        enabled:Boolean=true,filled:Boolean=false,compact:Boolean=false,click:()->Unit){
     val tint=if(!enabled) Muted.copy(alpha=.6f) else if(filled) BG else color
-    Row(modifier.heightIn(min=52.dp).clip(RoundedCornerShape(13.dp))
+    Row(modifier.heightIn(min=52.dp).clip(PanelButtonShape)
         .background(if(!enabled) Line else if(filled) color else color.copy(alpha=.12f))
         .clickable(enabled=enabled,onClick=click).padding(horizontal=6.dp,vertical=10.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally)){
-        Glyph(icon,tint,if(compact)19 else 23);Txt(text,if(compact)15 else 18,tint,true)
+        Glyph(icon,tint,if(compact)18 else 20);Txt(text,if(compact)14 else 15,tint)
     }
 }

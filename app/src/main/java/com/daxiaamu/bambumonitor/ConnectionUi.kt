@@ -45,16 +45,16 @@ import kotlinx.coroutines.*
         finally{checking=false}
     }
     Sheet("查找拓竹打印机",close){
-        Txt(note,18,if(printers.isEmpty())Muted else Mint,true,lines=3)
+        Txt(note,15,if(printers.isEmpty())Muted else Mint,true,lines=3)
         if(checking) LinearProgressIndicator(Modifier.fillMaxWidth())
         printers.sortedByDescending { it.compatible }.forEach { p->
             Column(Modifier.fillMaxWidth().clickable{choose(p)}.padding(vertical=6.dp)){
                 if(p.compatible){
-                    Txt("${p.modelName}    ${p.ip}   ›",20,Mint,true)
-                    if(p.label!=p.modelName)Txt(p.label,16,White)
-                }else Txt("${p.modelName}    ${p.ip}   ·   请核对设备信息",17,Muted,true)
+                    Txt("${p.modelName}    ${p.ip}   ›",17,Mint,true)
+                    if(p.label!=p.modelName)Txt(p.label,14,White)
+                }else Txt("${p.modelName}    ${p.ip}   ·   请核对设备信息",15,Muted,true)
             }
-            HorizontalDivider(color=Line)
+            PanelDivider()
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
             if(!checking) Action("重新查找",Icons.Rounded.Refresh,Modifier.weight(1f)){scan++}
@@ -86,17 +86,17 @@ import kotlinx.coroutines.*
     }
     Tile(Modifier.fillMaxWidth(),compact=true){
         Row(verticalAlignment=Alignment.CenterVertically){
-            Txt("无线 ADB",19,White,true,Modifier.weight(1f))
+            Txt("无线 ADB",17,White,true,Modifier.weight(1f))
             Txt(when{wifi==null->"未连 Wi-Fi";enabled==true->"已开启";enabled==false->"已关闭";else->"查看系统状态"},
-                16,if(enabled==true)Mint else Muted,true)
+                14,if(enabled==true)Mint else Muted,true)
         }
         Action(when(enabled){true->"关闭无线调试";false->"开启无线调试";null->"管理无线调试"},
             Icons.Rounded.DeveloperMode,Modifier.fillMaxWidth(),Blue){open(true)}
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-            TextButton(onClick={runCatching{launcher.launch(Intent(Settings.ACTION_WIFI_SETTINGS))}.onFailure{activity.app.notice("请手动连接 Wi-Fi")}}){Txt("连接 Wi-Fi",16,Mint)}
-            TextButton(onClick={open(false)}){Txt("系统配对 / 管理",16,Mint)}
+            TextButton(onClick={runCatching{launcher.launch(Intent(Settings.ACTION_WIFI_SETTINGS))}.onFailure{activity.app.notice("请手动连接 Wi-Fi")}}){Txt("连接 Wi-Fi",14,Mint)}
+            TextButton(onClick={open(false)}){Txt("系统配对 / 管理",14,Mint)}
         }
-        if(wifi!=null)Txt("Wi-Fi   $wifi",17,Muted)
+        if(wifi!=null)Txt("Wi-Fi   $wifi",15,Muted)
         Hint("在可信 Wi-Fi 上启用。点系统「无线调试」文字进入配对页，使用系统配对码或二维码，完成后及时关闭。")
     }
 }

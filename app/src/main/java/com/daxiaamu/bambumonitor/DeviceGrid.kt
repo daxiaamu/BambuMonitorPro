@@ -4,7 +4,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -75,7 +74,7 @@ private class TileDrag(val device:Device,val start:Offset,val origin:IntOffset,v
         }
     }
 
-    Box(Modifier.fillMaxSize().padding(horizontal=12.dp).padding(top=4.dp).clipToBounds()){
+    Box(Modifier.fillMaxSize().padding(horizontal=10.dp).clipToBounds()){
         LazyVerticalGrid(columns=GridCells.Adaptive(295.dp),state=grid,
             modifier=Modifier.fillMaxSize().pointerInput(devices){
                 if(devices.size<2)return@pointerInput
@@ -107,8 +106,8 @@ private class TileDrag(val device:Device,val start:Offset,val origin:IntOffset,v
                     }
                 }
             },
-            contentPadding=PaddingValues(bottom=12.dp),
-            horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            contentPadding=PaddingValues(bottom=10.dp),
+            horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             itemsIndexed(order,key={_,d->d.key}){i,d->
                 val held=drag?.device?.key==d.key
                 val mod=when {
@@ -125,11 +124,11 @@ private class TileDrag(val device:Device,val start:Offset,val origin:IntOffset,v
         }
         // A separate copy stays under the finger when the original row scrolls off-screen.
         drag?.let{held->
-            val shape=RoundedCornerShape(18.dp)
+            val shape=PanelCardShape
             val width=with(LocalDensity.current){held.width.toDp()}
             Box(Modifier.offset{held.origin+(held.finger-held.start).round()}.width(width)
                 .graphicsLayer{shadowElevation=10.dp.toPx();this.shape=shape}
-                .background(BG,shape).border(2.dp,Mint,shape).clearAndSetSemantics{}){tile(held.device)}
+                .background(BG,shape).border(1.dp,Mint,shape).clearAndSetSemantics{}){tile(held.device)}
         }
     }
 }

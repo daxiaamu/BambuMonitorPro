@@ -11,7 +11,6 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,28 +27,28 @@ import androidx.compose.ui.unit.*
         visualTransformation=if(secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions=KeyboardOptions(keyboardType=if(secret) KeyboardType.Password else if(numeric) KeyboardType.Number else KeyboardType.Text))
 }
-@Composable fun Hint(s:String)=Txt(s,16,Muted,lines=10)
+@Composable fun Hint(s:String)=Txt(s,14,Muted,lines=10)
 @Composable fun SwitchRow(name:String,value:Boolean,onHelp:(()->Unit)?=null,changed:(Boolean)->Unit){
     Row(verticalAlignment=Alignment.CenterVertically){
         Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically){
-            Txt(name,18,White,true,Modifier.weight(1f,fill=false))
+            Txt(name,15,White,false,Modifier.weight(1f,fill=false))
             if(onHelp!=null)IconButton(onClick=onHelp,modifier=Modifier.size(48.dp)){
-                Glyph(Icons.Rounded.HelpOutline,Muted,22,"${name}说明")
+                Glyph(Icons.Rounded.HelpOutline,Muted,19,"${name}说明")
             }
         }
         Switch(checked=value,onCheckedChange=changed)
     }
 }
 @Composable private fun ScreenDelayPicker(current:ScreenDelay,select:(ScreenDelay)->Unit){
-    Txt("离开后自动息屏",18,White,true)
+    Txt("离开后自动息屏",15,White)
     Row(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
         ScreenDelay.entries.forEach { delay ->
             val selected=current==delay
-            Box(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(12.dp))
+            Box(Modifier.weight(1f).heightIn(min=48.dp).clip(PanelButtonShape)
                 .background(if(selected) Mint else BG)
                 .selectable(selected=selected,role=Role.RadioButton){ if(!selected) select(delay) },
                 contentAlignment=Alignment.Center){
-                Txt(delay.label,16,if(selected) BG else White,true)
+                Txt(delay.label,14,if(selected) BG else White,selected)
             }
         }
     }
@@ -101,17 +100,17 @@ import androidx.compose.ui.unit.*
         Row(verticalAlignment=Alignment.CenterVertically){
             Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically){
                 val showAddress=!manual && draft.ip.isNotBlank()
-                Txt(if(showAddress)draft.ip else "连接打印机",if(showAddress)18 else 20,White,true,
+                Txt(if(showAddress)draft.ip else "连接打印机",if(showAddress)16 else 17,White,true,
                     Modifier.weight(1f,fill=false).basicMarquee())
                 IconButton(onClick={showConnectionHelp=true},modifier=Modifier.size(48.dp)){
-                    Glyph(Icons.Rounded.HelpOutline,Muted,22,"连接说明")
+                    Glyph(Icons.Rounded.HelpOutline,Muted,19,"连接说明")
                 }
             }
-            if(manual) TextButton(onClick={draft=cfg.printer;manual=false;fallback=false}){Txt("返回",17,Mint,true)}
-            else if(draft.ip.isNotBlank()) TextButton(onClick={discover=true}){Txt("更换",17,Mint,true)}
+            if(manual) TextButton(onClick={draft=cfg.printer;manual=false;fallback=false}){Txt("返回",15,Mint)}
+            else if(draft.ip.isNotBlank()) TextButton(onClick={discover=true}){Txt("更换",15,Mint)}
         }
         if(!manual && draft.ip.isBlank()){
-            Txt("连接同一 Wi-Fi，选择打印机后填写访问码。",18,Muted,lines=3)
+            Txt("连接同一 Wi-Fi，选择打印机后填写访问码。",15,Muted,lines=3)
             Action("查找打印机",Icons.Rounded.Search,Modifier.fillMaxWidth(),filled=true){discover=true}
             Action("手动输入 IP",Icons.Rounded.Keyboard,Modifier.fillMaxWidth(),Blue){enterManual()}
         }else{
@@ -132,10 +131,10 @@ import androidx.compose.ui.unit.*
         }
         if(cfg.printer.ready && !manual){
             Row {
-                TextButton(onClick={reset=true}){Txt("重置信任",16,Amber)}
+                TextButton(onClick={reset=true}){Txt("重置信任",14,Amber)}
                 TextButton(onClick={
                     if(app.save(cfg.copy(printer=Printer())))draft=Printer()
-                }){Txt("移除打印机",16,Red)}
+                }){Txt("移除打印机",14,Red)}
             }
         }
     }
@@ -149,16 +148,16 @@ import androidx.compose.ui.unit.*
     }
     if(pending!=null)Sheet("正在识别打印机…",{pending=null}){
         LinearProgressIndicator(Modifier.fillMaxWidth())
-        TextButton(onClick={pending=null}){Txt("取消",18,Mint)}
+        TextButton(onClick={pending=null}){Txt("取消",15,Mint)}
     }
     failure?.let { reason->
         Sheet("未能自动识别打印机",{failure=null}){
             Hint(reason)
             Action("重试",Icons.Rounded.Refresh,Modifier.fillMaxWidth(),filled=true){failure=null;pending=draft}
-            TextButton(onClick={failure=null;manual=true;fallback=true}){Txt("手动补填序列号",17,Blue)}
+            TextButton(onClick={failure=null;manual=true;fallback=true}){Txt("手动补填序列号",15,Blue)}
         }
     }
-    if(reset) AlertDialog(onDismissRequest={reset=false},title={Txt("重新信任打印机？",19,White,true)},
+    if(reset) AlertDialog(onDismissRequest={reset=false},title={Txt("重新信任打印机？",17,White,true)},
         text={Hint("仅在确认 IP 对应你的打印机且证书确实更换时重置。重连后将信任首次收到的证书。")},
         confirmButton={TextButton(onClick={reset=false;app.bambu.resetPins();app.bambu.connect(cfg.printer)}){Txt("重置并连接",14,Amber)}},
         dismissButton={TextButton(onClick={reset=false}){Txt("取消")}})
@@ -172,16 +171,16 @@ import androidx.compose.ui.unit.*
         }
         ScreenDelayPicker(cfg.screenDelay){ app.save(app.config.value.copy(screenDelay=it)) }
         if(showPresenceHelp)Sheet("前摄人体检测说明",{showPresenceHelp=false}){
-            Txt("前摄根据人体轮廓判断是否有人，无需露出完整面部。检测到人或触屏后重新计时。",18,White,lines=4)
-            Txt("默认息屏时，屏幕全黑并降至最低亮度。靠近镜头或轻触屏幕即可唤醒。",18,White,lines=4)
-            Txt("在后台和息屏时，前摄仍会检测人体并执行联动。画面只在本机分析，不保存、不上传。关闭检测即可停用前摄。",17,Muted,lines=6)
+            Txt("前摄根据人体轮廓判断是否有人，无需露出完整面部。检测到人或触屏后重新计时。",15,White,lines=4)
+            Txt("默认息屏时，屏幕全黑并降至最低亮度。靠近镜头或轻触屏幕即可唤醒。",15,White,lines=4)
+            Txt("在后台和息屏时，前摄仍会检测人体并执行联动。画面只在本机分析，不保存、不上传。关闭检测即可停用前摄。",15,Muted,lines=6)
         }
         if(cfg.detect || app.authorized){
             Txt(sensor,14,Mint)
             if(cfg.detect && !app.sensorActive) TextButton(onClick={
                 if(app.hasCameraPermission()) app.sensor() else permission.launch(Manifest.permission.CAMERA)
             }) {Txt(if(app.hasCameraPermission()) "重新启动检测" else "授权并启动")}
-            HorizontalDivider(color=Line)
+            PanelDivider()
             SwitchRow("离开后锁屏熄屏",app.authorized && cfg.lock){on->
                 if(on && !app.authorized) {
                     runCatching {
@@ -198,7 +197,7 @@ import androidx.compose.ui.unit.*
         }
     }
     if(cfg.printer.ready && !monitoring){
-        Txt("后台监听未启动，请检查系统后台运行权限。",16,Amber,lines=3)
+        Txt("后台监听未启动，请检查系统后台运行权限。",14,Amber,lines=3)
     }
     DesktopPanel(activity)
     WirelessPanel(activity)

@@ -146,14 +146,14 @@ private data class ViewRequest(val angle:ViewAngle,val level:Int,val zoom:Float,
                     scaleX=factor;scaleY=factor
                 },contentScale=ContentScale.Fit)
         }else if(model.note.endsWith("…") || print!=null)CircularProgressIndicator(Modifier.size(32.dp),color=Mint)
-        else Txt(model.status.ifBlank{"暂无模型预览"},17,Muted)
+        else Txt(model.status.ifBlank{"暂无模型预览"},15,Muted)
         if(full && image!=null){
             Row(Modifier.align(Alignment.BottomStart).padding(12.dp).background(BG.copy(.86f),CircleShape)
                 .clickable{angle=ViewAngle();zoom=1f}.padding(horizontal=14.dp,vertical=10.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                Glyph(Icons.Rounded.RestartAlt,Mint,22);Txt("复位",17,White,true)
+                Glyph(Icons.Rounded.RestartAlt,Mint,19);Txt("复位",15,White)
             }
-            Txt(if(print==null)"双指缩放" else "拖动旋转 · 双指缩放",16,Muted,true,
+            Txt(if(print==null)"双指缩放" else "拖动旋转 · 双指缩放",14,Muted,false,
                 Modifier.align(Alignment.TopCenter).padding(top=12.dp).background(BG.copy(.75f),CircleShape)
                     .padding(horizontal=12.dp,vertical=5.dp))
         }
@@ -169,7 +169,7 @@ private data class ViewRequest(val angle:ViewAngle,val level:Int,val zoom:Float,
         model=platePreview(file,plate,example)
         publish(model)
     }
-    Box(mod.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable(enabled=model.available){full=true}){
+    Box(mod.clip(PanelCardShape).clickable(enabled=model.available){full=true}){
         ModelView(model,false,Modifier.fillMaxSize())
         if(model.available || model.note.endsWith("…"))Row(Modifier.align(Alignment.TopEnd).padding(5.dp)
             .background(BG.copy(.84f),CircleShape).padding(horizontal=8.dp,vertical=5.dp),

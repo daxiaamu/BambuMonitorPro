@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
         send("ledctrl",if(it)"on" else "off")
     }.semantics{contentDescription="腔灯"}.then(pill),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        Glyph(Icons.Rounded.Lightbulb,if(on)Amber else Muted,25)
+        Glyph(Icons.Rounded.Lightbulb,if(on)Amber else Muted,20)
         // The row owns input. Keep the thumb and track colors steady while awaiting feedback.
         Switch(checked=on,onCheckedChange=null,enabled=online && lamp.on!=null,
             colors=SwitchDefaults.colors(checkedTrackColor=Amber,checkedThumbColor=BG,
@@ -86,13 +86,13 @@ import kotlin.math.roundToInt
         if(list.isEmpty()) Hint("没有识别到可用的 AMS 料槽")
         list.forEach { s->
             val active=s.number==r.tray
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Line)
+            Row(Modifier.fillMaxWidth().clip(PanelButtonShape).background(Line)
                 .clickable(enabled=!active){picking=false;ask(r.change(s.number))}.padding(14.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
                 val tint=runCatching{Color(android.graphics.Color.parseColor("#"+s.color))}.getOrDefault(Muted)
                 Glyph(Icons.Rounded.Album,tint,30)
-                Txt("${slotName(s.number)}    ${s.type}",20,White,true,Modifier.weight(1f))
-                Txt(if(active)"使用中" else "进料  ›",18,if(active)Muted else Mint,true)
+                Txt("${slotName(s.number)}    ${s.type}",16,White,false,Modifier.weight(1f))
+                Txt(if(active)"使用中" else "进料  ›",15,if(active)Muted else Mint)
             }
         }
     }
@@ -119,7 +119,7 @@ import kotlin.math.roundToInt
                 r.stopped -> "请确认打印机已停稳。"+msg
                 else -> msg
             }
-            Txt(reason ?: prompt,18,if(reason==null)Muted else Amber,lines=6)
+            Txt(reason ?: prompt,15,if(reason==null)Muted else Amber,lines=6)
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 Action("取消",Icons.Rounded.Close,Modifier.weight(1f),White){pending=null}
                 Action(action.confirmLabel,Icons.Rounded.Check,Modifier.weight(1f),enabled=reason==null,filled=true){
@@ -154,12 +154,12 @@ import kotlin.math.roundToInt
 }
 
 @Composable private fun Steps(options:List<Int>,selected:Int,mod:Modifier,label:(Int)->String,pick:(Int)->Unit){
-    Row(mod.clip(RoundedCornerShape(11.dp)).background(BG).padding(3.dp),
+    Row(mod.clip(PanelButtonShape).background(BG).padding(3.dp),
         horizontalArrangement=Arrangement.spacedBy(3.dp)){
         options.forEach { v->
             Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp))
                 .background(if(selected==v)Mint else Color.Transparent).clickable{pick(v)},contentAlignment=Alignment.Center){
-                Txt(label(v),17,if(selected==v)BG else Muted,true)
+                Txt(label(v),15,if(selected==v)BG else Muted,selected==v)
             }
         }
     }
@@ -167,11 +167,11 @@ import kotlin.math.roundToInt
 
 @Composable private fun Key(label:String,mod:Modifier,icon:ImageVector?=null,tint:Color=White,enabled:Boolean=true,click:()->Unit){
     val color=if(enabled)tint else Muted.copy(alpha=.65f)
-    Row(mod.clip(RoundedCornerShape(12.dp)).background(if(enabled && tint!=White)tint.copy(.14f) else Line)
+    Row(mod.clip(PanelButtonShape).background(if(enabled && tint!=White)tint.copy(.14f) else Line)
         .clickable(enabled=enabled,onClick=click),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally)){
-        if(icon!=null)Glyph(icon,color,22)
-        Txt(label,19,color,true)
+        if(icon!=null)Glyph(icon,color,19)
+        Txt(label,16,color)
     }
 }
 @Composable private fun PrinterPage(r:Report,block:String?,canFeed:Boolean,canChange:Boolean,unlocked:Boolean,
@@ -179,19 +179,19 @@ import kotlin.math.roundToInt
     var step by remember{mutableIntStateOf(10)}
     var length by remember{mutableIntStateOf(5)}
     val can=block==null
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=10.dp).padding(bottom=9.dp)){
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal=10.dp).padding(bottom=10.dp)){
         val h=maxHeight.coerceAtLeast(292.dp)
         val wide=maxWidth>=644.dp
         val stacked=maxWidth<530.dp
         val big=h>420.dp
         @Composable fun Axes(mod:Modifier){
-            Column(mod.clip(RoundedCornerShape(18.dp)).background(SurfaceColor).padding(10.dp),
+            Column(mod.clip(PanelCardShape).background(SurfaceColor).padding(10.dp),
                 verticalArrangement=Arrangement.spacedBy(7.dp)){
                 Row(Modifier.height(if(big)56.dp else 42.dp),verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Txt("步距",if(big)23 else 18,White,true)
+                    Txt("步距",if(big)19 else 15,White)
                     Steps(listOf(1,10,100),step,Modifier.weight(1f).fillMaxHeight(),{if(it==1)"0.1" else (it/10).toString()}){step=it}
-                    Txt("mm",16,Muted,true)
+                    Txt("mm",13,Muted)
                 }
                 Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(9.dp)){
                     Column(Modifier.weight(3f).fillMaxHeight(),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -206,11 +206,11 @@ import kotlin.math.roundToInt
                         yRow(1)
                         Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                             move('X',-1)
-                            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Mint.copy(.15f))
+                            Box(Modifier.weight(1f).fillMaxHeight().clip(PanelButtonShape).background(Mint.copy(.15f))
                                 .clickable(enabled=can){ask(Manual.Home)},contentAlignment=Alignment.Center){
                                 Column(horizontalAlignment=Alignment.CenterHorizontally){
-                                    Glyph(Icons.Rounded.Home,if(can)Mint else Muted,if(big)32 else 22)
-                                    Txt("回零",16,if(can)Mint else Muted,true)
+                                    Glyph(Icons.Rounded.Home,if(can)Mint else Muted,if(big)26 else 20)
+                                    Txt("回零",14,if(can)Mint else Muted)
                                 }
                             }
                             move('X',1)
@@ -221,12 +221,12 @@ import kotlin.math.roundToInt
                         listOf(true,false).forEach { up->
                             val z=(r.kind ?: PrinterKind.P1S).zStep(up,step)
                             val label=if(r.kind?.aSeries==true) (if(up)"头升" else "头降") else (if(up)"床升" else "床降")
-                            Column(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Blue.copy(.13f))
+                            Column(Modifier.weight(1f).fillMaxWidth().clip(PanelButtonShape).background(Blue.copy(.13f))
                                 .clickable(enabled=can){ask(Manual.Move('Z',z))},horizontalAlignment=Alignment.CenterHorizontally,
                                 verticalArrangement=Arrangement.Center){
-                                Glyph(if(up)Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,if(can)Blue else Muted,24)
-                                Txt(label,18,if(can)White else Muted,true)
-                                Txt(if(z<0)"Z−" else "Z+",15,if(can)Blue else Muted,true)
+                                Glyph(if(up)Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,if(can)Blue else Muted,20)
+                                Txt(label,15,if(can)White else Muted)
+                                Txt(if(z<0)"Z−" else "Z+",13,if(can)Blue else Muted)
                             }
                         }
                     }
@@ -236,7 +236,7 @@ import kotlin.math.roundToInt
                     unlocked -> "已解锁 · 点按直接移动"
                     else -> r.axisStatus
                 },
-                    if(big)21 else 16,when{block!=null || r.failedUnload->Amber;unlocked->Mint;else->Muted},true,Modifier.align(Alignment.CenterHorizontally))
+                    if(big)17 else 14,when{block!=null || r.failedUnload->Amber;unlocked->Mint;else->Muted},false,Modifier.align(Alignment.CenterHorizontally))
             }
         }
         @Composable fun Tools(mod:Modifier){
@@ -245,38 +245,38 @@ import kotlin.math.roundToInt
                     for(bed in listOf(false,true)){
                         val v=if(bed)r.bed else r.nozzle
                         val target=if(bed)r.bedTarget else r.nozzleTarget
-                        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(SurfaceColor)
+                        Column(Modifier.weight(1f).fillMaxHeight().clip(PanelCardShape).background(SurfaceColor)
                             .clickable{heat(bed)}.padding(horizontal=if(wide)12.dp else 7.dp),verticalArrangement=Arrangement.Center){
                             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                                Glyph(if(bed)Icons.Rounded.Layers else Icons.Rounded.Thermostat,if(bed)Blue else Amber,21)
-                                Txt(if(bed)"热床" else "喷嘴",if(big)22 else 17,Muted,true,Modifier.weight(1f))
-                                Glyph(Icons.Rounded.Edit,Muted,18)
+                                Glyph(if(bed)Icons.Rounded.Layers else Icons.Rounded.Thermostat,if(bed)Blue else Amber,18)
+                                Txt(if(bed)"热床" else "喷嘴",if(big)17 else 13,Muted,false,Modifier.weight(1f))
+                                Glyph(Icons.Rounded.Edit,Muted,15)
                             }
                             Row(verticalAlignment=Alignment.CenterVertically){
-                                Txt("${v?.roundToInt()?:"–"}°",if(big)38 else if(wide)27 else 23,White,true)
-                                Txt(" / ${target?:"–"}°",if(big)24 else if(wide)18 else 16,Muted,true)
+                                Txt("${v?.roundToInt()?:"–"}°",if(big)31 else if(wide)23 else 20,White)
+                                Txt(" / ${target?:"–"}°",if(big)19 else if(wide)15 else 14,Muted)
                             }
                         }
                     }
                 }
-                Column(Modifier.weight(1.26f).clip(RoundedCornerShape(16.dp)).background(SurfaceColor).padding(horizontal=9.dp,vertical=7.dp),
+                Column(Modifier.weight(1.26f).clip(PanelCardShape).background(SurfaceColor).padding(horizontal=9.dp,vertical=7.dp),
                     verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Row(Modifier.weight(.86f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                        Txt("热端",if(big)22 else 18,White,true)
+                        Txt("热端",if(big)19 else 15,White,false)
                         Steps(listOf(1,5,10),length,Modifier.weight(1f).fillMaxHeight(),{it.toString()}){length=it}
-                        Txt("mm",16,Muted,true)
+                        Txt("mm",13,Muted)
                     }
                     Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                         Key("挤出",Modifier.weight(1f).fillMaxHeight(),Icons.Rounded.South,Amber,canFeed){ask(Manual.Feed(length,r.tray))}
                         Key("回抽",Modifier.weight(1f).fillMaxHeight(),Icons.Rounded.North,White,canFeed){ask(Manual.Feed(-length,r.tray))}
                     }
                 }
-                Column(Modifier.weight(1.1f).clip(RoundedCornerShape(16.dp)).background(SurfaceColor).padding(horizontal=9.dp,vertical=7.dp),
+                Column(Modifier.weight(1.1f).clip(PanelCardShape).background(SurfaceColor).padding(horizontal=9.dp,vertical=7.dp),
                     verticalArrangement=Arrangement.spacedBy(5.dp)){
                     Row(Modifier.weight(.66f),verticalAlignment=Alignment.CenterVertically){
-                        Txt("AMS",if(big)22 else 18,White,true,Modifier.weight(1f))
+                        Txt("AMS",if(big)19 else 15,White,false,Modifier.weight(1f))
                         Txt(if(r.busyAms)"换料 / 忙碌" else if(r.tray==null)"等待料槽" else "${slotName(r.tray)}  ${r.current.orEmpty()}",
-                            if(big)21 else 17,Muted,true)
+                            if(big)17 else 14,Muted)
                     }
                     Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(7.dp)){
                         Key("进料",Modifier.weight(1f).fillMaxHeight(),Icons.Rounded.Login,Mint,canChange,pick)
@@ -316,11 +316,11 @@ import kotlin.math.roundToInt
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
             listOf("部件冷却","辅助散热","机箱排风").take(r.kind?.fanCount ?: 3).forEachIndexed{i,name->
                 val tint=if(i==selected)Blue else Muted
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                Column(Modifier.weight(1f).clip(PanelButtonShape)
                     .background(if(i==selected)Blue.copy(.17f) else Line)
                     .clickable{selected=i}.padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                    Txt(name,17,tint,true)
-                    Txt(displayed(i)?.let{"$it%"}?:"–",22,White,true)
+                    Txt(name,15,tint)
+                    Txt(displayed(i)?.let{"$it%"}?:"–",20,White)
                 }
             }
         }

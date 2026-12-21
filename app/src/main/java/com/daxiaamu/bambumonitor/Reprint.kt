@@ -139,8 +139,8 @@ private suspend fun PanelApp.prepareRepeat(r:Report,printer:Printer,progress:(St
     if(black || !foreground)return
     val prepared=job
     if(prepared==null){
-        Txt(r.name.ifBlank{r.gcodeFile.substringAfterLast('/')},20,White,true,lines=2)
-        Txt(error ?: progress,17,if(error!=null)Amber else Muted,lines=3)
+        Txt(r.name.ifBlank{r.gcodeFile.substringAfterLast('/')},17,White,true,lines=2)
+        Txt(error ?: progress,15,if(error!=null)Amber else Muted,lines=3)
         if(error!=null)Action("选择文件",Icons.Rounded.Folder,Modifier.fillMaxWidth(),click=files)
         return
     }
@@ -156,7 +156,7 @@ private suspend fun PanelApp.prepareRepeat(r:Report,printer:Printer,progress:(St
         r.stopped -> "确认机器停稳、散丝和残件已清理，检查喷头和热床。重打将加热并移动。"
         else -> "请确认喷嘴、耗材和打印板匹配，已取下成品。重打将加热并移动。"
     }
-    Txt(warning ?: reminder,17,Amber,lines=3)
+    Txt(warning ?: reminder,15,Amber,lines=3)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
         if(!plan.item.raw)Action("调整",Icons.Rounded.Tune,Modifier.weight(.78f),White,enabled=!sending){options=true}
         Action(if(sending)"正在核对…" else "一键重打",Icons.Rounded.Replay,Modifier.weight(1f),

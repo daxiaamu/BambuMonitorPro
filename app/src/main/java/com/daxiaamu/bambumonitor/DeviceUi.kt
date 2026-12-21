@@ -27,11 +27,11 @@ internal fun icon(d:Device)=when {
 @Composable fun Sheet(title:String,close:()->Unit,maxWidth:Dp=520.dp,header:@Composable ()->Unit={},
                       content:@Composable ColumnScope.()->Unit){
     Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
-        Column(Modifier.imePadding().padding(14.dp).widthIn(max=maxWidth).fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .background(SurfaceColor).padding(18.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement=Arrangement.spacedBy(11.dp)){
+        Column(Modifier.imePadding().padding(14.dp).widthIn(max=maxWidth).fillMaxWidth().clip(PanelCardShape)
+            .background(SurfaceColor).padding(14.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement=Arrangement.spacedBy(8.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
-                Txt(title,19,White,true,Modifier.weight(1f))
+                Txt(title,17,White,true,Modifier.weight(1f))
                 header()
                 IconButton(onClick=close){Glyph(Icons.Rounded.Close,Muted,22,"关闭")}
             }
@@ -40,7 +40,7 @@ internal fun icon(d:Device)=when {
     }
 }
 
-@Composable private fun DeviceLine(text:String,size:Int=16,color:Color=Muted,bold:Boolean=false,mod:Modifier=Modifier){
+@Composable private fun DeviceLine(text:String,size:Int=13,color:Color=Muted,bold:Boolean=false,mod:Modifier=Modifier){
     key(text){
         val scroll=rememberScrollState()
         Txt(text,size,color,bold,mod.drawWithContent {
@@ -57,22 +57,22 @@ internal fun icon(d:Device)=when {
 @Composable private fun ClimateValues(value:Climate?,stale:Boolean=false){
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        Glyph(Icons.Rounded.Thermostat,if(stale)Muted else Amber,24,"温度")
-        Txt((value?.tempText ?: "—")+"°C",23,if(stale)Muted else White,true,Modifier.weight(1.15f).basicMarquee())
-        Glyph(Icons.Rounded.WaterDrop,if(stale)Muted else Blue,22,"湿度")
-        Txt((value?.rhText ?: "—")+"%",23,if(stale)Muted else White,true,Modifier.weight(1f).basicMarquee())
+        Glyph(Icons.Rounded.Thermostat,if(stale)Muted else Amber,20,"温度")
+        Txt((value?.tempText ?: "—")+"°C",19,if(stale)Muted else White,false,Modifier.weight(1.15f).basicMarquee())
+        Glyph(Icons.Rounded.WaterDrop,if(stale)Muted else Blue,19,"湿度")
+        Txt((value?.rhText ?: "—")+"%",19,if(stale)Muted else White,false,Modifier.weight(1f).basicMarquee())
     }
 }
 
 @Composable private fun MeterTile(d:Device,state:Reading,edit:()->Unit,refresh:()->Unit){
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SurfaceColor)
-        .padding(horizontal=14.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+    Column(Modifier.fillMaxWidth().clip(PanelCardShape).background(SurfaceColor)
+        .heightIn(min=142.dp).padding(horizontal=12.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(1.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
-            DeviceLine(d.name,21,White,true,Modifier.weight(1f))
+            DeviceLine(d.name,17,White,false,Modifier.weight(1f))
             IconButton(onClick=refresh,enabled=!state.busy){
-                Glyph(Icons.Rounded.Refresh,if(state.busy)Muted else Mint,24,"刷新温湿度")
+                Glyph(Icons.Rounded.Refresh,if(state.busy)Muted else Mint,20,"刷新温湿度")
             }
-            IconButton(onClick=edit){Glyph(Icons.Rounded.Tune,Muted,24,"配置温湿度计")}
+            IconButton(onClick=edit){Glyph(Icons.Rounded.Tune,Muted,20,"配置温湿度计")}
         }
         val c=state.climate
         ClimateValues(c,state.unconfirmed)
@@ -135,21 +135,21 @@ internal fun icon(d:Device)=when {
     val on=state.displayed
     val active=on==true && !state.unconfirmed
     val accent=if(active)Mint else Muted
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SurfaceColor)
-        .padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+    Column(Modifier.fillMaxWidth().clip(PanelCardShape).background(SurfaceColor)
+        .heightIn(min=142.dp).padding(horizontal=12.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(1.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(12.dp)){
-            Box(Modifier.size(44.dp).background(if(active)Mint.copy(.14f) else Line,CircleShape),
-                contentAlignment=Alignment.Center){Glyph(icon(d),accent,27)}
-            DeviceLine(d.name,22,White,true,Modifier.weight(1f))
+            Box(Modifier.size(36.dp).background(if(active)Mint.copy(.14f) else Line,CircleShape),
+                contentAlignment=Alignment.Center){Glyph(icon(d),accent,21)}
+            DeviceLine(d.name,17,White,false,Modifier.weight(1f))
             if(on!=null && !state.unconfirmed)Switch(on,{sync(it)},enabled=state.canToggle,
                 colors=SwitchDefaults.colors(disabledCheckedTrackColor=Mint.copy(.65f),disabledCheckedThumbColor=BG))
             else IconButton(onClick={sync(null)},enabled=!state.busy){Glyph(Icons.Rounded.Refresh,desc="刷新设备状态")}
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            DeviceLine(d.route.label+" · "+d.rule.label,17,mod=Modifier.weight(1f))
-            IconButton(onClick=edit){Glyph(Icons.Rounded.Tune,Muted,24,"配置联动")}
+            DeviceLine(d.route.label+" · "+d.rule.label,14,mod=Modifier.weight(1f))
+            IconButton(onClick=edit){Glyph(Icons.Rounded.Tune,Muted,20,"配置联动")}
         }
         if(state.note.isNotBlank())DeviceLine(state.note,color=Amber)
         if(d.rule==Rule.PERSON && !detect)DeviceLine("前摄未启用，请在面板设置中打开人体检测。")
@@ -172,7 +172,7 @@ internal fun icon(d:Device)=when {
         Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
                 Glyph(Icons.Rounded.Devices,Muted,48)
-                Txt("还没有绑定设备",21,White,true)
+                Txt("还没有绑定设备",17,White)
                 Action("添加设备",Icons.Rounded.Add,Modifier.width(200.dp),filled=true){setAdding(true)}
             }
         }
@@ -195,7 +195,7 @@ internal fun icon(d:Device)=when {
         if(cfg.haUrl.isNotBlank())TextButton(onClick={remove=Route.HA}){Txt("断开 Home Assistant",14,Red)}
     }
     remove?.let { rt->
-        AlertDialog(onDismissRequest={remove=null},title={Txt("断开 ${rt.label}？",18,White,true)},
+        AlertDialog(onDismissRequest={remove=null},title={Txt("断开 ${rt.label}？",17,White,true)},
             text={Hint("将从本机移除该连接的凭据、设备与联动。不会向设备发送开关指令。")},
             confirmButton={TextButton(onClick={
                 val c=cfg.copy(devices=cfg.devices.filter{it.route!=rt})
@@ -278,7 +278,7 @@ internal fun icon(d:Device)=when {
                 if(meters.isNotEmpty()){
                     FilterChip(selected=onlyMeters,onClick={onlyMeters=!onlyMeters},label={Txt("温湿度计 · ${meters.size}",16,if(onlyMeters)Mint else White,true)})
                     if(onlyMeters)IconButton(onClick={refresh++},enabled=!reading){
-                        Glyph(Icons.Rounded.Refresh,if(reading)Muted else Mint,24,"刷新全部温湿度")
+                        Glyph(Icons.Rounded.Refresh,if(reading)Muted else Mint,20,"刷新全部温湿度")
                     }
                 }
             }
@@ -288,20 +288,20 @@ internal fun icon(d:Device)=when {
                     Row(Modifier.fillMaxWidth().clickable{select(d)}.padding(vertical=11.dp),
                         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                         Column(Modifier.weight(1f)){
-                            Txt(d.name,17,White,true,Modifier.basicMarquee())
+                            Txt(d.name,15,White,false,Modifier.basicMarquee())
                             Txt(d.model,13,Muted)
                         }
                         if(d.isMeter){
                             val c=samples[d.key]
                             when{
-                                c?.available==true -> Txt(c.compact,18,Mint,true)
+                                c?.available==true -> Txt(c.compact,16,Mint)
                                 c!=null -> Txt(c.issue,14,Amber,modifier=Modifier.widthIn(max=190.dp),lines=2)
                                 onlyMeters -> Txt("读取中…",15,Muted)
                                 else -> Txt("温湿度计",15,Blue)
                             }
                         }
                     }
-                    HorizontalDivider(color=Line)
+                    PanelDivider()
                 }
             }
         }
