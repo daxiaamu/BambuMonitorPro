@@ -45,3 +45,21 @@ jobs:
           git diff --quiet HEAD^ origin/main -- updates .github/workflows/app-update.yml || exit 1
           git rebase origin/main
           git push origin HEAD:main
+
+          # Only the channel pointer is mutable. Never purge content-addressed manifests.
+          for file in updates/stable.json updates/beta.json; do
+            git diff --quiet HEAD^ HEAD -- "$file" && continue
+            path="gh/${GITHUB_REPOSITORY}@main/$file"
+            curl_opts=(-fsS --connect-timeout 5 --max-time 15 --max-filesize 65536)
+            if ! curl "${curl_opts[@]}" "https://purge.jsdelivr.net/$path" -o /dev/null; then
+              echo "::warning::jsDelivr purge request failed for $file"
+            fi
+            for delay in 3 10 20; do
+              sleep "$delay"
+              if curl "${curl_opts[@]}" "https://cdn.jsdelivr.net/$path" | cmp -s - "$file"; then
+                echo "Verified jsDelivr copy of $file"
+                continue 2
+              fi
+            done
+            echo "::warning::jsDelivr has not synced $file yet. GitHub metadata is published."
+          done
