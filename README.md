@@ -8,7 +8,7 @@ BambuMonitorPro 是用于拓竹打印机的 Android 横屏控制面板。通过�
 
 支持 Android 8.0 及以上版本，适用于横放的手机和平板。基础功能无需 Root、Xposed 或 Home Assistant。本项目由社区开发，与拓竹、小米无官方关联。
 
-[下载 APK](https://github.com/daxiaamu/BambuMonitorPro/releases/latest) · [抖音演示](https://www.douyin.com/video/7720439311929974500) · [更新日志](docs/v1.4.61/README.md) · [界面截图](#界面截图) · [所有版本](https://github.com/daxiaamu/BambuMonitorPro/releases) · [自行构建](#构建与测试)
+[下载 APK](https://github.com/daxiaamu/BambuMonitorPro/releases/latest) · [抖音演示](https://www.douyin.com/video/7720439311929974500) · [更新日志](docs/v1.4.62/README.md) · [界面截图](#界面截图) · [所有版本](https://github.com/daxiaamu/BambuMonitorPro/releases) · [自行构建](#构建与测试)
 
 <p align="center">
   <a href="https://www.douyin.com/video/7720439311929974500"><img src="preview/landscape/douyin-cover.jpg" width="20%" alt="拓竹工作台抖音演示"></a>
@@ -25,7 +25,7 @@ BambuMonitorPro 是用于拓竹打印机的 Android 横屏控制面板。通过�
 
 ![v1.4.61 横屏首页](docs/v1.4.61/home.png)
 
-首页右下角按「智能」页的顺序显示设备。常见手机横屏下可完整显示三张卡片，右侧露出下一张时可向左滑动。[查看拖动排序示例](docs/v1.4.61/README.md#智能设备排序)
+首页右下角按「智能」页的顺序显示设备。常见手机横屏下可完整显示三张卡片，右侧露出下一张时可向左滑动。[查看拖动排序示例](docs/v1.4.62/README.md#智能设备排序)
 
 | 米家温湿度计 | 一键重打 |
 | --- | --- |

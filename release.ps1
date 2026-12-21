@@ -14,6 +14,19 @@ if ($metadata.variantName -ne 'release' -or $version -notmatch '^[0-9][0-9A-Za-z
     throw 'Invalid release metadata'
 }
 $mapping='app\build\outputs\mapping\release\mapping.txt'
+# ML Kit instantiates its manifest registrars by reflection. Name-only seeds
+# passed the JVM tests but left the minified app without a usable segmenter.
+$seeds=Get-Content -LiteralPath (Join-Path (Split-Path $mapping) 'seeds.txt')
+foreach ($registrar in @(
+    'com.google.mlkit.common.internal.CommonComponentRegistrar',
+    'com.google.mlkit.vision.common.internal.VisionCommonRegistrar',
+    'com.google.mlkit.vision.segmentation.internal.SegmentationRegistrar'
+)) {
+    $constructor=$registrar.Split('.')[-1]
+    if ($seeds -cnotcontains "${registrar}: $constructor()") {
+        throw "R8 did not retain the ML Kit constructor for $registrar. Check app/proguard-rules.pro."
+    }
+}
 $header=Get-Content -LiteralPath $mapping -TotalCount 20
 if (($header -join "`n") -notmatch '(?m)^# pg_map_id: ([a-f0-9]+)$') {throw 'Missing R8 mapping ID'}
 $mapId=$Matches[1]

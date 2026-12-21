@@ -1,3 +1,9 @@
+# ML Kit discovers these classes through manifest metadata and invokes their
+# no-arg constructors reflectively. Keeping the names alone loses the constructors.
+-keep class com.google.mlkit.** implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
+
 # libxposed loads this entry by the name in META-INF/xposed/java_init.list.
 -keep class com.daxiaamu.bambumonitor.WirelessSettingsModule {
     public <init>();

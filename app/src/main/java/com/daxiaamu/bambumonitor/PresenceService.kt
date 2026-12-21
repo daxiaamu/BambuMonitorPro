@@ -5,6 +5,7 @@ import android.app.admin.DeviceAdminReceiver
 import android.content.Intent
 import android.os.PowerManager
 import android.util.Size
+import android.util.Log
 import android.hardware.display.DisplayManager
 import android.view.Display
 import androidx.camera.core.*
@@ -51,13 +52,16 @@ class PresenceService:LifecycleService() {
         val pi=PendingIntent.getActivity(this,1,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
         val note=Notification.Builder(this,"presence").setSmallIcon(R.drawable.logo).setContentTitle("拓竹工作台")
             .setContentText("前摄正在本机检测人体 · 点击返回工作台").setContentIntent(pi).setOngoing(true).build()
+        var stage="人体检测服务启动失败"
         try {
             startForeground(11,note)
             app.sensorActive=true
             app.backgroundPolicy()
             app.cameraNote.value="正在启动前摄"
+            stage="人体检测模型初始化失败"
             detector=Segmentation.getClient(SelfieSegmenterOptions.Builder()
                 .setDetectorMode(SelfieSegmenterOptions.STREAM_MODE).enableRawSizeMask().build())
+            stage="相机初始化失败"
             val future=ProcessCameraProvider.getInstance(this)
             val main=ContextCompat.getMainExecutor(this)
             future.addListener({
@@ -71,11 +75,12 @@ class PresenceService:LifecycleService() {
                     analyzer.setAnalyzer(main,::analyze)
                     provider.bindToLifecycle(this,CameraSelector.DEFAULT_FRONT_CAMERA,analyzer)
                     timer=PresenceTimer(now())
-                }.onFailure { fail() }
+                }.onFailure { fail("前摄连接失败",it) }
             },main)
             lifecycleScope.launch {
-                while(isActive){
+                while(isActive && !done){
                     delay(1500)
+                    if(done) break
                     if(!app.asleep && keep?.isHeld==true) keep?.release()
                     if(now()-lastOk>10000) {
                         app.cameraNote.value="前摄无画面，联动已暂停"
@@ -84,11 +89,15 @@ class PresenceService:LifecycleService() {
                     }
                 }
             }
-        } catch(e:Exception){fail()}
+        } catch(e:Exception){fail(stage,e)}
     }
 
-    private fun fail(){
-        app.cameraNote.value="前摄不可用，请检查权限后重试"
+    private fun fail(message:String,error:Throwable){
+        if(done)return
+        Log.e("PanelPresence",message,error)
+        done=true
+        app.sensorActive=false
+        if(app.config.value.detect) app.cameraNote.value=if(app.hasCameraPermission()) message else "缺少相机权限"
         stopSelf()
     }
 
@@ -113,7 +122,7 @@ class PresenceService:LifecycleService() {
                     presence(found)
                 }
             }
-        }catch(e:Exception){ running=false;frame.close();fail() }
+        }catch(e:Exception){ running=false;frame.close();fail("人体检测处理失败",e) }
     }
 
     @Suppress("DEPRECATION")

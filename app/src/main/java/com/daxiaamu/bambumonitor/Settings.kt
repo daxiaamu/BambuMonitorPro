@@ -3,7 +3,6 @@ package com.daxiaamu.bambumonitor
 import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -89,7 +88,10 @@ import androidx.compose.ui.unit.*
     }
     var reset by remember { mutableStateOf(false) }
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){
-        if(it){app.save(cfg.copy(detect=true));app.sensor()} else app.notice("未授权前摄，检测已关闭")
+        if(it){
+            val current=app.config.value
+            if(current.detect) app.sensor() else app.save(current.copy(detect=true))
+        } else app.notice("未授予相机权限，人体检测未启动")
     }
     val admin=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){
         app.save(cfg.copy(lock=app.authorized))
@@ -164,7 +166,7 @@ import androidx.compose.ui.unit.*
     Tile(Modifier.fillMaxWidth()){
         var showPresenceHelp by remember { mutableStateOf(false) }
         SwitchRow("前摄人体检测",cfg.detect,onHelp={showPresenceHelp=true}){on->
-            if(on && activity.checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
+            if(on && !app.hasCameraPermission())
                 permission.launch(Manifest.permission.CAMERA)
             else app.save(cfg.copy(detect=on))
         }
@@ -176,7 +178,9 @@ import androidx.compose.ui.unit.*
         }
         if(cfg.detect || app.authorized){
             Txt(sensor,14,Mint)
-            if(cfg.detect && !app.sensorActive) TextButton(onClick={permission.launch(Manifest.permission.CAMERA)}) {Txt("重新授权并启动")}
+            if(cfg.detect && !app.sensorActive) TextButton(onClick={
+                if(app.hasCameraPermission()) app.sensor() else permission.launch(Manifest.permission.CAMERA)
+            }) {Txt(if(app.hasCameraPermission()) "重新启动检测" else "授权并启动")}
             HorizontalDivider(color=Line)
             SwitchRow("离开后锁屏熄屏",app.authorized && cfg.lock){on->
                 if(on && !app.authorized) {

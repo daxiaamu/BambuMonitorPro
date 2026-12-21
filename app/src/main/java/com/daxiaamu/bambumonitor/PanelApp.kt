@@ -148,11 +148,12 @@ class PanelApp:Application() {
         black.value=false
     }
     fun touch(){ touched=now();black.value=false }
+    fun hasCameraPermission()=checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED
     fun sensor(){
         if(!config.value.detect){
             stopService(intent);person.value=null;black.value=false;cameraNote.value="未启用"
         } else if(visible && !sensorActive) {
-            if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED) {
+            if(!hasCameraPermission()) {
                 cameraNote.value="缺少相机权限";return
             }
             runCatching { startForegroundService(intent) }.onFailure { cameraNote.value="启动失败，请重新开启" }
