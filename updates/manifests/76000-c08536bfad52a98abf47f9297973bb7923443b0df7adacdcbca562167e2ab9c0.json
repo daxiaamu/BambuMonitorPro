@@ -1,0 +1,24 @@
+{
+  "changelog": "## P1S 跳件与打印机报错提示\n\n- P1S 打印或暂停时，点首页停止与打印速度之间的跳件图标，在打印盘俯视图或列表中选择要跳过的部件，核对后确认。已跳过的部件会标灰。\n- 首页显示常见打印故障和 AMS 提示，点开可查看完整错误码、HMS 编号和排查建议。细化连接异常和控制指令失败提示。\n- 继续支持 Android 6.0 及以上版本，可用同一个 APK 覆盖安装。\n\n跳件需要能匹配当前任务的切片 3MF 文件及对象标记，至少保留一件。跳件不可撤销，面板不会自动恢复已暂停的任务。执行结果以打印机上报为准。\n\n本版为预发布测试，已用多件切片和模拟回执验证，尚未在 P1S 上实际执行跳件。\r\n",
+  "channel": "beta",
+  "maxForcedVersionCode": 0,
+  "policyRevision": 76000,
+  "publishedAt": "2026-12-30T20:01:19Z",
+  "schemaVersion": 1,
+  "sha256": "529d8be3c8b940eeab51ed37b1647caa6b4e2999132ffdcf1d5b22affb33bfaa",
+  "size": 32144647,
+  "urls": [
+    "https://gh.monlor.com/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://v6.gh-proxy.org/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://gh-proxy.org/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://gh-proxy.com/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://gh.3w.pm/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://ghproxy.vip/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://v6.gh-proxy.com/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://xget.xi-xu.me/gh/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://ghproxy.net/https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk",
+    "https://github.com/daxiaamu/BambuMonitorPro/releases/download/v1.4.67-beta2/BambuMonitorPro-1.4.67-beta2.apk"
+  ],
+  "versionCode": 76,
+  "versionName": "1.4.67-beta2"
+}

@@ -1,8 +1,8 @@
 {
   "channel": "beta",
-  "expiresAt": "2027-12-29T21:42:17+00:00",
-  "manifest": "updates/manifests/75000-f0b8c61aaa50729271e5e7955e9e0b3735ba06a26486c2b7543ae84b7cdc3dfe.json",
-  "policyRevision": 75000,
+  "expiresAt": "2027-12-30T20:01:47+00:00",
+  "manifest": "updates/manifests/76000-c08536bfad52a98abf47f9297973bb7923443b0df7adacdcbca562167e2ab9c0.json",
+  "policyRevision": 76000,
   "schemaVersion": 1,
-  "sha256": "f0b8c61aaa50729271e5e7955e9e0b3735ba06a26486c2b7543ae84b7cdc3dfe"
+  "sha256": "c08536bfad52a98abf47f9297973bb7923443b0df7adacdcbca562167e2ab9c0"
 }
