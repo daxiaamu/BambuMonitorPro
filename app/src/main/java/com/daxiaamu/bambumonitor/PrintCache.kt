@@ -119,7 +119,7 @@ internal class PrintCache(
     @Synchronized fun trim(){
         val active=result.value?:return
         if(current?.loading==false && active.preview.print!=null)
-            result.value=CachedPrint(active.source,ModelPreview(),active.load,evicted=true)
+            result.value=CachedPrint(active.source,ModelPreview(plate=active.preview.plate),active.load,evicted=true)
     }
 
     @Synchronized private fun publish(s:Session,preview:ModelPreview){

@@ -10,7 +10,7 @@ import org.json.JSONObject
 internal data class Material(val index:Int,val type:String,val color:String,val grams:Double?=null)
 internal data class Plate(val number:Int,val materials:List<Material> = emptyList(),
     val slots:Int=0,val model:String="",val nozzle:String="",val seconds:Int=0,
-    val thumb:ByteArray?=null,val md5:String=""){
+    val thumb:ByteArray?=null,val md5:String="",val parts:PartMap=PartMap()){
     val entry get()="Metadata/plate_$number.gcode"
     fun matches(kind:PrinterKind):Boolean {
         if(model.isBlank())return true
@@ -54,6 +54,7 @@ internal object Slices {
         fun Element.props()=tags("metadata").associate{it.getAttribute("key") to it.getAttribute("value")}
         val byId=xml.associateBy{it.props()["index"]?.toIntOrNull()}
         var budget=8*1024*1024
+        var pickBudget=3*1024*1024
         plates.map{n->
             val plate=byId[n]
             val props=plate?.props().orEmpty()
@@ -68,8 +69,23 @@ internal object Slices {
             val md5=part("Metadata/plate_$n.gcode.md5",96)?.toString(Charsets.US_ASCII)?.trim()
                 ?.takeIf{it.matches(Regex("[A-Fa-f0-9]{32}"))}.orEmpty()
             val model=settings?.optString("printer_model")?.takeIf{it.isNotBlank()}?:props["printer_model_id"].orEmpty()
+            val parts=when {
+                xml.count{it.props()["index"]?.toIntOrNull()==n}>1 -> PartMap(issue="切片盘号重复，无法核对跳件编号")
+                props["label_object_enabled"]?.lowercase() in listOf("false","0") -> PartMap(issue="切片未启用对象标记，请重新切片")
+                else -> {
+                    val objects=plate?.tags("object").orEmpty()
+                    val entries=objects.map { obj ->
+                        Part(obj.getAttribute("identify_id").toIntOrNull()?:0,
+                            obj.getAttribute("name").trim().take(90),
+                            obj.getAttribute("skipped").lowercase() in listOf("true","1"))
+                    }
+                    val pick=if(entries.size in 2..512)part("Metadata/pick_$n.png",minOf(pickBudget,1024*1024)) else null
+                    pickBudget-=pick?.size?:0
+                    PartMap.from(entries,pick)
+                }
+            }
             Plate(n,materials,maxOf(count,materials.lastOrNull()?.index?:0),model.take(50),
-                props["nozzle_diameters"].orEmpty().take(15),props["prediction"]?.toIntOrNull()?:0,thumb,md5)
+                props["nozzle_diameters"].orEmpty().take(15),props["prediction"]?.toIntOrNull()?:0,thumb,md5,parts)
         }
     }
 }

@@ -120,12 +120,16 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
             val key=source.key
             val confirmed=book.confirmedPlan?.takeIf{key.matches(it.item) &&
                 (key.plate==null || it.plate.number==key.plate || it.item.raw)}
+            var reliable=true
             val plates=if(confirmed?.item?.internalStorage==true){
                 withHistory(device){download(confirmed.item,file){load.downloaded(it,confirmed.item.size)}}
             }else{
                 val card=card()
                 val items=if(confirmed==null)card.taskFiles(key) else emptyList()
                 val item=confirmed?.item ?: key.locate(items)
+                // A fuzzy basename can be useful for a thumbnail. Don't let it
+                // override an explicit archive path for an irreversible command.
+                if(confirmed==null && key.path.endsWith(".3mf",true) && key.reprintFile(items)!=item)reliable=false
                 when{
                     item!=null -> card.download(item,file){load.downloaded(it,item.size)}
                     items.any{it.printable && key.matches(it)} -> throw DeviceError("无法确定同名文件")
@@ -136,8 +140,9 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
                     else -> throw DeviceError("未匹配到文件")
                 }
             }
-            (if(confirmed!=null)plates.singleOrNull{it.number==confirmed.plate.number} else key.select(plates))
+            val selected=(if(confirmed!=null)plates.singleOrNull{it.number==confirmed.plate.number} else key.select(plates))
                 ?:throw DeviceError("盘号不明确")
+            if(reliable)selected else selected.copy(parts=PartMap(issue="存储卡文件与任务路径不匹配，无法跳件"))
         }},
         usage={source,file,plate->
             val book=stock
@@ -183,6 +188,8 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
     }
     fun disconnect(){
         generation++;worker?.cancel();worker=null; current=null; camera(false)
+        skipRequest.value=null
+        synchronized(recentActions){recentActions.clear()}
         previews.clear();sentPreview=null;stock=null
         directories.clear()
         status.value=Link()
@@ -222,22 +229,37 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
                         override fun connectionLost(cause:Throwable?){inbox.close()}
                         override fun deliveryComplete(token:IMqttDeliveryToken?){}
                         override fun messageArrived(topic:String,msg:MqttMessage) {
-                            val p=runCatching { JSONObject(String(msg.payload)).optJSONObject("print") }.getOrNull() ?: return
-                            if(p.optString("command")=="ams_filament_drying" && g==generation){
+                            if(g!=generation)return
+                            val envelope=runCatching{JSONObject(String(msg.payload))}.getOrNull()?:return
+                            envelope.optJSONObject("system")?.takeIf{it.optString("command")=="ledctrl"}
+                                ?.commandFailure("腔灯控制")?.let{(context as PanelApp).notice(it)}
+                            val p=envelope.optJSONObject("print")?:return
+                            val cmd=p.optString("command")
+                            if(cmd=="skip_objects"){
+                                val request=skipRequest.value
+                                if(request!=null && current===client && p.optString("sequence_id")==request.sequence){
+                                    val rejection=request.rejection(p)
+                                    if(rejection!=null)finishSkip(request,rejection)
+                                    else if(p.optString("result").equals("success",true))request.accepted=true
+                                }
+                                if(!p.has("s_obj") && !p.has("print_error") && !p.has("hms"))return
+                            }
+                            if(cmd=="ams_filament_drying"){
                                 val request=dryRequest.value
                                 if(request!=null && request.first==p.optString("sequence_id") &&
-                                    (p.optString("result").lowercase() in listOf("fail","failed","error") || p.optInt("reason",0)!=0) &&
+                                    p.commandFailure("AMS 烘干")!=null &&
                                     dryRequest.compareAndSet(request,null)){
-                                    (context as PanelApp).notice("烘干指令被拒绝，请检查机身提示及控制权限")
+                                    (context as PanelApp).notice(checkNotNull(p.commandFailure("AMS 烘干")))
                                 }
-                                if(!p.has("ams"))return
+                            }else if(cmd.isNotBlank() && cmd!="push_status" && cmd!="skip_objects"){
+                                val label=if(cmd=="gcode_line" || cmd=="ams_change_filament")
+                                    synchronized(recentActions){recentActions.remove(p.optString("sequence_id"))} else null
+                                p.commandFailure(label?:commandName(cmd))?.let{(context as PanelApp).notice(it)}
                             }
-                            if(p.optString("command")=="push_status" || p.has("gcode_state") || p.has("print_error") || p.has("stg_cur") ||
+                            if(p.has("s_obj") || p.has("hms") || cmd=="push_status" || p.has("gcode_state") || p.has("print_error") || p.has("stg_cur") ||
                                 p.has("ams") || p.has("lights_report") || p.has("home_flag") || p.has("fan_gear") ||
                                 p.has("chamber_temper") || p.optJSONObject("device")?.has("ctc")==true) {
                                 if(inbox.trySend(p to now()).isFailure) inbox.close()
-                            } else if((p.optString("result").equals("fail",true) || p.optInt("reason",0)!=0) && g==generation) {
-                                (context as PanelApp).notice("指令被拒绝，请检查局域网控制权限")
                             }
                         }
                     })
@@ -280,6 +302,14 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
                                 val decorated=book.decorate(report)
                                 status.update { old -> if(g==generation)old.receive(decorated,light,receivedAt,fanUpdate) else old }
                                 if(g==generation && stock===book){
+                                    skipRequest.value?.let{request->
+                                        when{
+                                            !request.plan.source.matches(decorated) || request.plan.source.run!=decorated.printRun ->
+                                                finishSkip(request,"打印任务已变化，未确认跳件结果")
+                                            delta.has("s_obj") && request.confirmed(decorated) ->
+                                                finishSkip(request,"打印机已确认跳过 ${request.plan.chosen.size} 件")
+                                        }
+                                    }
                                     val candidate=sentPreview
                                     val seed=candidate?.takeIf{report.printing && book.confirmedPlan?.item==it.item &&
                                         it.matches(report.modelKey(),receivedAt)}
@@ -296,13 +326,21 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
                     val msg=when {
                         reasons.any{ it.message=="SN 不匹配" } -> "设备不匹配，请重新查找打印机"
                         reasons.any{ it is CertificateException } -> "证书变化，请核对设备"
-                        e is MqttException && e.reasonCode in 4..5 -> "访问码错误或未授权"
+                        e is MqttException && e.reasonCode==4 -> "打印机拒绝登录，请核对访问码"
+                        e is MqttException && e.reasonCode==5 -> "连接未授权，请核对访问码和局域网权限"
+                        reasons.any{it is java.net.NoRouteToHostException} -> "无法到达打印机，请检查 IP 和局域网"
+                        reasons.any{it is java.net.SocketTimeoutException} -> "连接打印机超时，请核对 IP 和网络"
+                        reasons.any{it is java.net.ConnectException} -> "打印机连接失败，请核对 IP 和 MQTT 端口 8883"
+                        reasons.any{it is SSLHandshakeException} -> "打印机 TLS 握手失败，请检查证书和系统时间"
                         else -> "无法连接，正在重试"
                     }
                     update(Link(message=msg))
                 } finally {
                     inbox.close()
-                    if(g==generation) current=null
+                    if(g==generation){
+                        current=null
+                        skipRequest.value?.let{finishSkip(it,"连接中断，跳件结果未知，请核对后再操作")}
+                    }
                     runCatching { client.disconnectForcibly(0,500,false) }
                     runCatching { client.close(true) }
                 }
@@ -353,16 +391,53 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
     }
     suspend fun send(cmd:String,arg:String,expectedPause:Report?=null)=withContext(Dispatchers.IO) {
         val c=printer
-        val client=checkNotNull(current)
+        val client=current?:throw DeviceError("打印机已断开")
         val link=status.value
-        check(link.staleBlock(now())==null)
-        if(expectedPause!=null)check(cmd=="resume" && link.report.sameLayerPause(expectedPause))
-        when(cmd) {
-            "pause","print_speed" -> check(link.report.state=="RUNNING")
-            "resume" -> check(link.report.state=="PAUSE")
-            "stop" -> check(link.report.printing)
+        link.staleBlock(now())?.let{throw DeviceError(it)}
+        if(expectedPause!=null && (cmd!="resume" || !link.report.sameLayerPause(expectedPause)))throw DeviceError("暂停层已变化")
+        val valid=when(cmd) {
+            "pause","print_speed" -> link.report.state=="RUNNING"
+            "resume" -> link.report.state=="PAUSE"
+            "stop" -> link.report.printing
+            else -> true
         }
+        if(!valid)throw DeviceError("当前${link.report.status}，无法${commandName(cmd)}")
         publish(client,c,cmd,arg)
+    }
+    internal val skipRequest=MutableStateFlow<SkipRequest?>(null)
+    private fun finishSkip(request:SkipRequest,message:String){
+        if(skipRequest.compareAndSet(request,null))(context as PanelApp).notice(message)
+    }
+    internal fun skip(plan:SkipPlan){
+        val app=context as PanelApp
+        val client=current?:return app.notice("打印机已断开")
+        val device=printer
+        val requested=now()
+        val request=SkipRequest(plan,Commands.next())
+        if(!skipRequest.compareAndSet(null,request))return app.notice("上一条跳件指令尚未确认")
+        scope.launch(Dispatchers.IO){
+            try{
+                val link=status.value
+                if(!app.foreground.value || app.black.value || now()-requested>1500)
+                    throw DeviceError("面板状态已变化，请重新确认跳件")
+                link.staleBlock(now())?.let{throw DeviceError(it)}
+                val cached=previews.state.value
+                if(cached?.source!=plan.source || cached.preview.plate!==plan.plate)
+                    throw DeviceError("切片已变化，请重新选择")
+                val packet=plan.packet(link.report,request.sequence)
+                if(client!==current || !client.isConnected || skipRequest.value!==request)throw DeviceError("连接已变化，未发送跳件")
+                client.publish("device/${device.serial}/request",packet.toByteArray(),0,false)
+                // A command ACK is not a skipped-object report. Only refresh telemetry.
+                repeat(2){
+                    delay(if(it==0)1200 else 4000)
+                    if(skipRequest.value!==request || client!==current)return@launch
+                    runCatching{publish(client,device,"pushall","")}
+                }
+                delay(5500)
+                finishSkip(request,request.timeoutMessage())
+            }catch(e:DeviceError){finishSkip(request,e.detail)}
+            catch(e:Exception){finishSkip(request,"跳件通信中断，结果未知，请核对机身状态")}
+        }
     }
     private val lastAxisQuery=java.util.concurrent.atomic.AtomicLong(-5000L)
     internal fun refreshAxes(){
@@ -411,6 +486,11 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
             }finally{dryRequest.compareAndSet(request,null)}
         }
     }
+    // G-code ACKs only identify the sequence. Keep a small, bounded set of
+    // recent manual actions so a refusal can name the axis, heater or fan.
+    private val recentActions=object:LinkedHashMap<String,String>(){
+        override fun removeEldestEntry(eldest:MutableMap.MutableEntry<String,String>)=size>16
+    }
     private val sending=java.util.concurrent.atomic.AtomicBoolean(false)
     internal suspend fun operate(action:Manual,confirmed:Report) {
         val session=current ?: throw DeviceError("请先连接打印机")
@@ -451,6 +531,7 @@ class Bambu(private val context:Context,private val scope:CoroutineScope) {
                     if(current!==session || status.value.fanRequests[index]!==sent)throw DeviceError("连接状态变化，请重新操作")
                 }
                 manualUntil.value=time+action.holdMs
+                synchronized(recentActions){recentActions[sequence]=action.labelFor(link.report.kind)}
                 session.publish("device/${device.serial}/request",packet.toByteArray(),0,false)
                 if(request!=null)verifyDryer(session,device,request)
                 if(index!=null)verifyFan(session,device,index,checkNotNull(fan))

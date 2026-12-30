@@ -8,8 +8,8 @@ android {
         applicationId 'com.daxiaamu.bambumonitor'
         minSdk 23
         targetSdk 35
-        versionCode 75
-        versionName "1.4.67-beta1"
+        versionCode 76
+        versionName "1.4.67-beta2"
     }
     if (project.hasProperty('landscape')) {
         sourceSets.test.kotlin.srcDir 'src/landscape'
@@ -85,7 +85,7 @@ apply from: 'toolpath.gradle'
 // The Windows Java launcher reads @argfiles using the system code page.
 // Keep the test runner usable with a non-ASCII Gradle cache path.
 // Isolate the Compose frame clock and Robolectric's native display for each screen size.
-def runners = [checkPanel: ['PanelTest','UpdateTest','FilamentTest','CardFtpsTest']]
+def runners = [checkPanel: ['PanelTest','SkipTest','UpdateTest','FilamentTest','CardFtpsTest']]
 if (project.hasProperty('landscape')) {
     runners.checkPanel += 'LandscapeTest'
     runners.checkMarshmallow = ['MarshmallowTest']

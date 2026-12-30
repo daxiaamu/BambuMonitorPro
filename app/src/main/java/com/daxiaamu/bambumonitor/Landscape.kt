@@ -148,7 +148,7 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
         @Composable fun Task(mod:Modifier){
             Column(mod,verticalArrangement=Arrangement.spacedBy(gap)){
                 key(cfg.printer,r.reprintKey(),online){
-                    JobPanel(r,online,message,cfg.printer.ready,Modifier.weight(1f),send,{go(3)},preview){close->
+                    JobPanel(app,demo,r,online,message,cfg.printer.ready,Modifier.weight(1f),send,{go(3)},preview){close->
                         ReprintPanel(app,r,cfg.printer,demo,{close();go(FILE_BROWSER)}){plan->close();reprinted(plan)}
                     }
                 }
@@ -229,7 +229,7 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
     }
 }
 
-@Composable private fun JobPanel(r:Report,online:Boolean,message:String,ready:Boolean,mod:Modifier,
+@Composable private fun JobPanel(app:PanelApp,demo:Boolean,r:Report,online:Boolean,message:String,ready:Boolean,mod:Modifier,
                                   send:(String,String)->Unit,settings:()->Unit,preview:()->Unit,
                                   repeatPanel:@Composable (()->Unit)->Unit) {
     var detail by remember{mutableStateOf(false)}
@@ -255,14 +255,11 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
             .verticalScroll(rememberScrollState()).heightIn(min=body),
             verticalArrangement=Arrangement.SpaceBetween){
             if(online){
-                Row(Modifier.fillMaxWidth().clickable{history=false;detail=true}.heightIn(min=if(tall)58.dp else 48.dp),
+                Row(Modifier.fillMaxWidth().clickable{history=r.alertTitle!=null;detail=true}.heightIn(min=if(tall)58.dp else 48.dp),
                     verticalAlignment=Alignment.CenterVertically){
-                    Txt(when{
-                        r.failedUnload -> "AMS 退料失败"
-                        r.hasPrintFault -> "打印错误  0x${r.error.toString(16)}"
-                        else -> name
-                    },if(tall)21 else if(tight)14 else 16,
-                        if(r.hasPrintFault)Red else White,r.hasPrintFault,Modifier.weight(1f).basicMarquee())
+                    val alert=r.alertTitle
+                    Txt(alert?:name,if(tall)21 else if(tight)14 else 16,
+                        when{r.hasPrintFault->Red;alert!=null->Amber;else->White},alert!=null,Modifier.weight(1f).basicMarquee())
                     Glyph(Icons.Rounded.ChevronRight,Muted,18)
                 }
                 // Keep the percentage and its bar together as the card grows.
@@ -292,7 +289,7 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
                         Txt(layers,size,Muted)
                     }
                 }
-                if(r.printing)PrintControls(r,send)
+                if(r.printing)PrintControls(app,demo,r,send)
             }else{
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                     Glyph(Icons.Rounded.Wifi,Mint,if(tall)34 else 24)
@@ -322,6 +319,17 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
             }
             return@Sheet
         }
+        if(r.hasPrintFault){
+            val diagnosis=printDiagnosis(r.error)
+            Txt(diagnosis?.title?:"未识别的打印机故障",18,Red,true,lines=3)
+            Txt("打印错误  0x${r.error.hexCode()}",15,Muted)
+            Txt(diagnosis?.hint?:"请用完整错误码在拓竹助手中查询。",15,White,lines=4)
+        }
+        r.hms.forEach{code->
+            Txt(healthTitle(code)?:"未识别的设备提示",16,Amber,true,lines=3)
+            Txt("HMS  "+code.chunked(4).joinToString("-"),14,Muted,lines=2)
+        }
+        if(r.alertTitle!=null)PanelDivider()
         Txt(name,17,White,true,lines=5)
         if(hasJob && !repeatable)Txt("重打 · "+r.manualBlock,15,Amber,lines=2)
         Txt("当前层  ${r.layer?:"–"} / ${r.layers?:"–"}",16)
@@ -335,8 +343,7 @@ private val clockFormat=DateTimeFormatter.ofPattern("HH:mm")
                 else if(r.timing.start==null)Txt("缺少开始时间，无法计算本次耗时。",15,Muted,lines=2)
             }
         }
-        if(r.cancelledTask)Txt("任务取消  0x0300400C",15,Muted)
-        else if(r.hasPrintFault)Txt("错误码  0x${r.error.toString(16)}",17,Red)
+        if(r.cancelledTask)Txt("任务取消  0x${r.error.hexCode()}",15,Muted)
     }
 }
 

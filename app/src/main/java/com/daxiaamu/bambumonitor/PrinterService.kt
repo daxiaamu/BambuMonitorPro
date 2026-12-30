@@ -25,8 +25,9 @@ internal data class PrintNotice(val state:String,val percent:Int?=null,val minut
 internal fun Link.printNotice():PrintNotice{
     if(!online)return PrintNotice(if(message=="尚未连接")"正在连接打印机" else message)
     val r=report
-    return if(r.printing)PrintNotice(r.status,r.progress?.takeIf{it in 0..100},r.left?.takeIf{it>0})
-        else PrintNotice(r.status)
+    val title=if(r.hasPrintFault)r.faultTitle else r.status
+    return if(r.printing)PrintNotice(title,r.progress?.takeIf{it in 0..100},r.left?.takeIf{it>0})
+        else PrintNotice(title)
 }
 
 internal fun Report.finishedAfter(previous:Report):Boolean {

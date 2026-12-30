@@ -201,7 +201,7 @@ class PanelApp:Application() {
         if(cmd=="ledctrl"){bambu.setLamp(arg=="on");return}
         scope.launch {
             runCatching { bambu.send(cmd,arg) }.onSuccess { notice("已发送，等待打印机反馈") }
-                .onFailure { notice("发送失败，请检查连接和打印状态") }
+                .onFailure { notice((it as? DeviceError)?.detail?:"${commandName(cmd)}通信失败，请核对打印机状态") }
         }
     }
     private fun tick(){

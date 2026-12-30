@@ -19,7 +19,7 @@ internal val Report.busyAms get()=amsState!=null && (amsState shr 8) !in listOf(
 // Keep that task result for history, but use the idle rules for device controls.
 private fun Report.manualGuard(allowUnloadRecovery:Boolean=false):String?=when {
     state!="IDLE" && state!="FINISH" && !stopped->"仅空闲或完成后可操作"
-    hasPrintFault && !(allowUnloadRecovery && failedUnload)->"请先处理打印机报错"
+    hasPrintFault && !(allowUnloadRecovery && failedUnload)->faultTitle
     failedUnload && amsState==null->"等待 AMS 状态"
     busyAms->if(amsState?.shr(8)==1)"AMS 正在换料" else "AMS 忙，请稍候"
     else->null
@@ -79,7 +79,8 @@ internal sealed class Manual(val label:String,val holdMs:Long=1500) {
             d.restriction?.let{return it}
             if(r.tray==null || r.amsState==null)return "等待 AMS 状态"
             if(slotUnit(r.tray)==unit)return "请先退出本仓已装载的耗材"
-            if(r.busyAms || r.hasPrintFault)return "打印机忙碌或报错"
+            if(r.hasPrintFault)return r.faultTitle
+            if(r.busyAms)return "AMS 忙，请稍候"
             // During a print only consider another unit when the firmware explicitly clears it.
             return if(r.printing && d.reasons?.isEmpty()==true)null else r.manualBlock
         }
@@ -107,7 +108,8 @@ internal sealed class Manual(val label:String,val holdMs:Long=1500) {
         }
         val tuning=this is Fan || this is Heat && bed
         if(tuning && r.state in listOf("PAUSE","RUNNING")){
-            if(r.hasPrintFault || r.busyAms)return "打印机忙碌或报错"
+            if(r.hasPrintFault)return r.faultTitle
+            if(r.busyAms)return "AMS 忙，请稍候"
             if(this is Heat && target==0)return "打印中不能关闭热床"
         }else if(this is Change){
             r.changeBlock?.let{return it}

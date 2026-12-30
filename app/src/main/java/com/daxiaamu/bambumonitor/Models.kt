@@ -127,15 +127,6 @@ private const val SLICER_PAUSE=0x03008013L
 private const val USER_PAUSE=0x03008001L
 private const val SLICER_PAUSE_STAGE=30
 
-private fun JSONObject.printError(previous:Long):Long {
-    val raw=optString("print_error").trim()
-    return when{
-        raw.startsWith("0x",true) -> raw.drop(2).toLongOrNull(16)
-        raw.length==8 && raw.startsWith("0") -> raw.toLongOrNull(16)
-        else -> raw.toLongOrNull()
-    } ?: previous
-}
-
 data class Report(
     val state:String="",val name:String="",val progress:Int?=null,val left:Int?=null,
     val layer:Int?=null,val layers:Int?=null,val nozzle:Double?=null,val nozzleTarget:Int?=null,
@@ -151,6 +142,7 @@ data class Report(
     val kind:PrinterKind?=null,val rack:Rack?=null,val connectionId:Int=0,
     val printStage:Int?=null,
     val dryers:Map<Int,AmsDryer> = emptyMap(),
+    val skipped:Set<Int> = emptySet(),val hms:List<String> = emptyList(),
     val printRun:Long=0
 ) {
     val amsUnits get()=(listOfNotNull(rack?.unit)+slots.mapNotNull{slotUnit(it.number)}+amsHumidity.keys+amsTemps.keys+dryers.keys).distinct().ifEmpty{listOf(0)}
@@ -159,7 +151,7 @@ data class Report(
     val printing get() = state in setOf("RUNNING","PAUSE","PREPARE")
     // Preserve the cancellation code in task details without treating it as an active fault.
     val stopped get()=state=="FAILED" || state=="CANCELED" || state=="CANCELLED"
-    val cancelledTask get()=stopped && error==0x0300400CL
+    val cancelledTask get()=stopped && (error==0x0300400CL || error==0x0500400EL)
     val failedUnload get()=state=="FAILED" && error==0x07008003L
     val layerPause get()=state=="PAUSE" && (error==SLICER_PAUSE ||
         (error==0L && printStage==SLICER_PAUSE_STAGE))
@@ -261,7 +253,7 @@ data class Report(
             (id.isNotEmpty() && id!="0" && taskId.isNotEmpty() && taskId!="0" && taskId!=id)
         // PAUSE, stg_cur and print_error may arrive in separate MQTT deltas.
         val leftPause=state=="PAUSE" && next!="PAUSE"
-        val nextError=p.printError(if((fresh || leftPause) && pauseCode)0L else error)
+        val nextError=p.word("print_error") ?: if(fresh || (leftPause && pauseCode))0L else error
         val stage=int("stg_cur",if(fresh || leftPause)null else printStage)
         val maps=p.optJSONArray("ams_mapping") ?: a?.optJSONArray("ams_mapping")
         val packed=p.optJSONArray("mapping")
@@ -297,7 +289,9 @@ data class Report(
             id.ifBlank{if(fresh)"" else taskId},amsHumidity=humidity,
             editWeight=feature("support_filament_remain_edit",editWeight),
             editRfid=feature("support_filament_remain_edit_rfid",editRfid),mapping=ids,homeFlag=flag,
-            chamberTemp=chamber,amsTemps=temperatures,kind=kind,rack=layout,connectionId=connectionId,printStage=stage,dryers=drying)
+            chamberTemp=chamber,amsTemps=temperatures,kind=kind,rack=layout,connectionId=connectionId,printStage=stage,dryers=drying,
+            skipped=p.skippedParts(if(fresh || (next=="PREPARE" && state!="PREPARE"))emptySet() else skipped),
+            hms=p.healthCodes(hms),printRun=if(fresh)0L else printRun)
     }
 }
 

@@ -51,6 +51,28 @@ class TabletTest {
 class OnePlusTest {
     @Test fun phonePanel()=render(2297,1080,"8t-")
 
+    @Test fun pickMapUsesRawRgbNotRowIndex(){
+        val bitmap=Bitmap.createBitmap(2,2,Bitmap.Config.ARGB_8888)
+        bitmap.setPixel(0,0,0xff080000.toInt())
+        bitmap.setPixel(1,0,0xff701101.toInt())
+        val data=java.io.ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG,100,data)
+        val map=PartMap.from(listOf(Part(70000,"A"),Part(8,"B")),data.toByteArray())
+        val mask=checkNotNull(PickImage.read(map))
+        check(mask.at(.25f,.25f)==8 && mask.at(.75f,.25f)==70000)
+        check(mask.at(.25f,.75f)==null && mask.at(1f,.2f)==null)
+        check(PickImage.read(PartMap.from(listOf(Part(8,"A"),Part(9,"B")),data.toByteArray()))==null)
+        // Also exercise the existing benchmark fixture when available locally.
+        val fixture=File("../build/display/assets/housing.3mf")
+        if(fixture.isFile){
+            val parts=Slices.read(fixture).first().parts
+            if(parts.pick!=null && parts.issue==null){
+                val real=checkNotNull(PickImage.read(parts))
+                check(real.ids.filter{it>0}.toSet()==parts.ids)
+            }
+        }
+    }
+
     @Test fun successNotificationFollowsSystemSound(){
         val app=org.robolectric.RuntimeEnvironment.getApplication() as PanelApp
         val manager=app.getSystemService(android.app.NotificationManager::class.java)
@@ -750,6 +772,14 @@ private fun render(w:Int,h:Int,prefix:String) {
                     File("build/preview/8t-reprint.png").outputStream().use{shot.compress(Bitmap.CompressFormat.PNG,100,it)}
                     shot.recycle()
                 }
+                if(tree.any{it.config.getOrNull(SemanticsProperties.Text)?.any{s->s.text=="底座"}==true} &&
+                    tree.none{it.config.getOrNull(SemanticsProperties.Text)?.any{s->s.text=="已跳过"}==true}){
+                    val shot=Bitmap.createBitmap(panel.width,panel.height,Bitmap.Config.ARGB_8888)
+                    panel.draw(Canvas(shot))
+                    val name=if(tree.any{it.config.getOrNull(SemanticsProperties.Text)?.any{s->s.text=="确认跳件"}==true})"confirm" else "pick"
+                    File("build/preview/8t-skip-$name.png").outputStream().use{shot.compress(Bitmap.CompressFormat.PNG,100,it)}
+                    shot.recycle()
+                }
                 return tree
             }
             fun dialogClick(label:String){
@@ -758,6 +788,29 @@ private fun render(w:Int,h:Int,prefix:String) {
                 check(!button.config.contains(SemanticsProperties.Disabled))
                 check(button.config[SemanticsActions.OnClick].action!!.invoke())
             }
+            click("跳件")
+            fun waitForPlate(){
+                repeat(80){
+                    if(dialogNodes().any{n->n.config.getOrNull(SemanticsProperties.ContentDescription)?.any{
+                        it.startsWith("打印盘俯视图")
+                    }==true})return
+                    Thread.sleep(25)
+                }
+                error("Part map did not load")
+            }
+            waitForPlate()
+            dialogClick("底座")
+            waitForPlate()
+            Thread.sleep(80)
+            dialogClick("下一步")
+            dialogClick("确认跳件")
+            frame("skipped")
+            check(app.bambu.skipRequest.value==null)
+            click("跳件")
+            check(dialogNodes().any{it.config.getOrNull(SemanticsProperties.Text)?.any{s->s.text=="已跳过"}==true})
+            (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog)
+                .onBackPressedDispatcher.onBackPressed()
+            frame("skip-back")
             click(sample.name)
             check(dialogNodes().none{it.config.getOrNull(SemanticsProperties.Text)?.any{s->s.text=="一键重打"}==true})
             (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog)
@@ -770,6 +823,24 @@ private fun render(w:Int,h:Int,prefix:String) {
         click("退出演示");frame("exit")
         if(prefix=="8t-"){
             val printer=activity.app.bambu
+            printer.status.value=Link(sample.copy(state="PAUSE",error=0x03008003L),online=true,at=now())
+            frame("spaghetti")
+            check(hasText("检测到炒面"))
+            click("检测到炒面")
+            shadowOf(Looper.getMainLooper()).idleFor(500,TimeUnit.MILLISECONDS)
+            val faultDialog=checkNotNull(org.robolectric.shadows.ShadowDialog.getLatestDialog()) as androidx.activity.ComponentDialog
+            val faultRoot=checkNotNull(composeRoot(faultDialog.window!!.decorView))
+            val faultPanel=faultRoot as View
+            faultPanel.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.AT_MOST))
+            faultPanel.layout(0,0,faultPanel.measuredWidth,faultPanel.measuredHeight)
+            val diagnostics=nodes(faultRoot.semanticsOwner.rootSemanticsNode)
+            check(diagnostics.any{it.config.getOrNull(SemanticsProperties.Text)?.any{s->s.text.contains("0x03008003")}==true})
+            val detail=Bitmap.createBitmap(faultPanel.width,faultPanel.height,Bitmap.Config.ARGB_8888)
+            faultPanel.draw(Canvas(detail))
+            File("build/preview/8t-fault-details.png").outputStream().use{detail.compress(Bitmap.CompressFormat.PNG,100,it)}
+            detail.recycle()
+            faultDialog.onBackPressedDispatcher.onBackPressed()
             val pause=sample.copy(state="PAUSE",error=0x03008013L)
             fun pausedFrame(r:Report){
                 printer.status.value=Link(r,online=true,at=now())
@@ -803,7 +874,7 @@ private fun render(w:Int,h:Int,prefix:String) {
             pausedFrame(pause.copy(layer=320))
             check(showing())
             pausedFrame(pause.copy(error=0x03008003))
-            check(!showing() && hasText("打印错误  0x3008003"))
+            check(!showing() && hasText("检测到炒面"))
             pausedFrame(pause)
             check(showing())
             pausedFrame(sample)
@@ -1149,7 +1220,7 @@ private fun render(w:Int,h:Int,prefix:String) {
             checkTransfer("床升","确认执行")
             click("喷嘴");dialogClick("设置温度");dialogClick("取消")
             showFailed(failed.copy(error=1),"failed-error")
-            check(!enabled("X+") && hasText("请先处理打印机报错"))
+            check(!enabled("X+") && hasText("打印机报错 0x00000001"))
             showFailed(failed.copy(error=0x0300400C),"failed-cancelled")
             check(enabled("挤出") && enabled("回抽"))
             click("热床");dialogClick("停止加热");dialogClick("取消")

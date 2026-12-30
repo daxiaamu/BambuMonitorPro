@@ -295,7 +295,11 @@ private val printSpeeds=listOf("静音" to "50%","标准" to "100%","运动" to 
 
 @Composable internal fun panelHairline()=with(LocalDensity.current){1.toDp()}
 
-@Composable fun PrintControls(r:Report,send:(String,String)->Unit){
+@Composable fun PrintControls(app:PanelApp,demo:Boolean,r:Report,send:(String,String)->Unit){
+    var skip by remember(demo,r.connectionId,r.printRun,r.modelKey()){mutableStateOf(false)}
+    var mockSkipped by remember(demo,r.printRun){mutableStateOf(emptySet<Int>())}
+    val pending by app.bambu.skipRequest.collectAsState()
+    if(skip)SkipSheet(app,r,demo,mockSkipped,{mockSkipped=mockSkipped+it},{skip=false})
     var stop by remember{mutableStateOf(false)}
     var speed by remember(r.state){mutableStateOf(false)}
     Column(Modifier.fillMaxWidth()){
@@ -316,9 +320,15 @@ private val printSpeeds=listOf("静音" to "50%","标准" to "100%","运动" to 
             VerticalDivider(Modifier.height(20.dp),thickness=stroke,color=separator)
             control("停止",Icons.Rounded.Stop,Red,r.printing){stop=true}
             VerticalDivider(Modifier.height(20.dp),thickness=stroke,color=separator)
+            if(r.kind==PrinterKind.P1S && r.rack==null){
+                val waiting=!demo && pending!=null
+                control(if(waiting)"正在确认跳件" else "跳件",if(waiting)Icons.Rounded.HourglassTop else SkipPartsIcon,
+                    White,!waiting && (running || paused)){skip=true}
+                VerticalDivider(Modifier.height(20.dp),thickness=stroke,color=separator)
+            }
             val level=printSpeeds.getOrNull((r.speed?:0)-1)
             val tint=if(running)White else Muted
-            Row(Modifier.weight(1.25f).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+            Row(Modifier.weight(1.55f).fillMaxHeight().clip(RoundedCornerShape(10.dp))
                 .clickable(enabled=running,role=Role.Button){speed=true},
                 horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally),
                 verticalAlignment=Alignment.CenterVertically){
